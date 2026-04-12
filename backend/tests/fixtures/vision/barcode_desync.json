@@ -1,0 +1,45 @@
+{
+  "face_match": {
+    "passed": true,
+    "confidence": 0.9,
+    "similarity": 0.87,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "JANE",
+    "last_name": "DOE",
+    "dob": "1990-04-12",
+    "id_number": "D12345678",
+    "expiration": "2029-04-12",
+    "issuing_state": "TX",
+    "address": "123 Main St, Austin, TX 78701"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "JANE",
+    "last_name": "SMITH",
+    "dob": "1990-04-12",
+    "id_number": "D99999999",
+    "issuing_state": "TX",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.88,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.9,
+    "ela_score": 0.18,
+    "edge_seam_score": 0.14,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "dob": "1990-04-12",
+    "address": "123 Main St, Austin, TX 78701"
+  }
+}

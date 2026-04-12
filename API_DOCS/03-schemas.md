@@ -194,6 +194,18 @@ A single field that disagrees between pages of a multi-page document. Powers the
 
 ---
 
+## ComplianceContext
+
+**Request-side input.** Sent as form fields on `POST /verify`; all optional. Absent fields just mean the corresponding rule doesn't fire.
+
+| Field | Type | Notes |
+|---|---|---|
+| `transaction_state` | `string \| null` | Two-letter state code (e.g. `"TX"`) |
+| `notary_commission_state` | `string \| null` | Two-letter state code |
+| `notary_commission_expires` | `date \| null` | ISO date; if past today, emits `EXPIRED_NOTARY_COMMISSION` |
+
+---
+
 ## ComplianceResult
 
 **Composite.** Computed **in backend** — no vision call. Pure-Python rules over `ExtractedId` + request context (transaction state, notary commission).

@@ -2,9 +2,33 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from pydantic import BaseModel, Field
 
 from app.schemas._common import Flag
+
+
+class ComplianceContext(BaseModel):
+    """Optional request-side input for `POST /verify` compliance checks.
+
+    Every field is optional: when absent, the corresponding rule simply
+    doesn't fire (rather than failing the request). This keeps the
+    endpoint usable for a quick ID-only verify with no transaction context.
+    """
+
+    transaction_state: str | None = Field(
+        default=None,
+        description="Two-letter state code of the transaction (e.g. 'TX').",
+    )
+    notary_commission_state: str | None = Field(
+        default=None,
+        description="Two-letter state code where the notary is commissioned.",
+    )
+    notary_commission_expires: date | None = Field(
+        default=None,
+        description="Expiration date of the notary commission, ISO-8601.",
+    )
 
 
 class ComplianceResult(BaseModel):

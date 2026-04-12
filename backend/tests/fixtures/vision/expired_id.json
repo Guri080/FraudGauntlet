@@ -1,0 +1,45 @@
+{
+  "face_match": {
+    "passed": true,
+    "confidence": 0.92,
+    "similarity": 0.88,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "ROBERT",
+    "last_name": "CHEN",
+    "dob": "1978-11-05",
+    "id_number": "D77777777",
+    "expiration": "2026-04-08",
+    "issuing_state": "CA",
+    "address": "789 Pine Rd, San Diego, CA 92101"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "ROBERT",
+    "last_name": "CHEN",
+    "dob": "1978-11-05",
+    "id_number": "D77777777",
+    "issuing_state": "CA",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.89,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.92,
+    "ela_score": 0.16,
+    "edge_seam_score": 0.13,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Robert",
+    "last_name": "Chen",
+    "dob": "1978-11-05",
+    "address": "789 Pine Rd, San Diego, CA 92101"
+  }
+}

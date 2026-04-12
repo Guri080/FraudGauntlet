@@ -1,0 +1,56 @@
+{
+  "face_match": {
+    "passed": true,
+    "confidence": 0.91,
+    "similarity": 0.89,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "MARIA",
+    "last_name": "STOVALL",
+    "dob": "1985-07-23",
+    "id_number": "D55555555",
+    "expiration": "2028-07-23",
+    "issuing_state": "OH",
+    "address": "456 Oak Ave, Columbus, OH 43215"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "MARIA",
+    "last_name": "STOVALL",
+    "dob": "1985-07-23",
+    "id_number": "D55555555",
+    "issuing_state": "OH",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.9,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.9,
+    "ela_score": 0.17,
+    "edge_seam_score": 0.14,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Maria",
+    "last_name": "Stovall",
+    "dob": "1985-07-23",
+    "address": "456 Oak Ave, Columbus, OH 43215"
+  },
+  "multi_page": {
+    "pages_analyzed": 2,
+    "page_discrepancies": [
+      {
+        "page": 2,
+        "field": "last_name",
+        "expected": "Stovall",
+        "found": "Stovali"
+      }
+    ]
+  }
+}

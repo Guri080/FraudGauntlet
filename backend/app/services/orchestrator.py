@@ -1,0 +1,173 @@
+"""Verification orchestrator.
+
+Runs the vision pipeline in parallel, decorates raw flag codes via
+`attach_rule()`, folds in pure-Python compliance + cross_doc, and
+composes the final `VerificationResult`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from app.core.logging import get_logger
+from app.rules import attach_rule
+from app.schemas import (
+    AuthenticityScore,
+    BarcodeResult,
+    Checks,
+    ComplianceContext,
+    FaceMatchResult,
+    Flag,
+    IdVerificationResult,
+    TamperingResult,
+    VerificationResult,
+)
+from app.scoring import score
+from app.services import compliance as compliance_service
+from app.services import cross_doc as cross_doc_service
+from app.services.vision_client import MockVisionClient, VisionClient
+
+logger = get_logger("orchestrator")
+
+
+def _decorate(flag_or_code: Flag | str) -> Flag:
+    """Turn a raw code string into a decorated `Flag`; pass through `Flag`."""
+    if isinstance(flag_or_code, Flag):
+        return flag_or_code
+    return attach_rule(flag_or_code)
+
+
+def _decorate_flags(flags: list[Any]) -> list[Flag]:
+    return [_decorate(f) for f in flags]
+
+
+def _combine_id_confidence(
+    authenticity: AuthenticityScore,
+    barcode: BarcodeResult,
+    flags: list[Flag],
+) -> float:
+    base = authenticity.overall_score
+    if not barcode.decoded:
+        base *= 0.9
+    hard_penalty = 0.3 * sum(1 for f in flags if f.severity == "HARD_FAIL")
+    soft_penalty = 0.1 * sum(1 for f in flags if f.severity == "SOFT_WARN")
+    return max(0.0, min(1.0, base - hard_penalty - soft_penalty))
+
+
+async def _fetch_multi_page_advisory(vision: VisionClient, id_front: Path) -> dict[str, Any] | None:
+    """If using MockVisionClient, pull the `multi_page` block from the fixture."""
+    if isinstance(vision, MockVisionClient):
+        data = vision._data_for(id_front, "multi_page")  # noqa: SLF001
+        return data or None
+    return None
+
+
+async def _fetch_doc_fields_advisory(vision: VisionClient, id_front: Path) -> dict[str, str]:
+    """Mock-only: pull `doc_fields` stub from the fixture."""
+    if isinstance(vision, MockVisionClient):
+        raw = vision._data_for(id_front, "doc_fields")  # noqa: SLF001
+        return {k: str(v) for k, v in raw.items()}
+    return {}
+
+
+async def run_verification(
+    selfie: Path,
+    id_front: Path,
+    id_back: Path,
+    secondary_doc: Path | None,
+    context: ComplianceContext | None,
+    vision: VisionClient,
+) -> VerificationResult:
+    """Execute the full verification pipeline and return a shaped result."""
+    log = logger.bind(
+        id_front=id_front.name,
+        has_secondary_doc=secondary_doc is not None,
+    )
+    log.info("verification_started")
+
+    # 1. Fan out to vision.
+    face_raw, extracted, barcode_raw, auth_raw, tamper_raw = await asyncio.gather(
+        vision.face_match(selfie, id_front),
+        vision.extract_id(id_front),
+        vision.decode_barcode(id_back),
+        vision.authenticity(id_front, id_back),
+        vision.tampering(id_front),
+    )
+
+    # 2. Decorate raw flag codes coming from vision fixtures/real.
+    face = _rewrap_face(face_raw)
+    barcode = _rewrap_barcode(barcode_raw)
+    authenticity = _rewrap_authenticity(auth_raw)
+    tamper = _rewrap_tamper(tamper_raw)
+
+    # 3. Backend-derived: barcode desync.
+    id_flags: list[Flag] = [*authenticity.flags, *barcode.flags]
+    if (
+        barcode.decoded
+        and extracted.last_name
+        and barcode.last_name
+        and barcode.last_name.upper() != extracted.last_name.upper()
+    ):
+        id_flags.append(attach_rule("BARCODE_DESYNC"))
+
+    id_verification = IdVerificationResult(
+        passed=not any(f.severity == "HARD_FAIL" for f in id_flags),
+        confidence=_combine_id_confidence(authenticity, barcode, id_flags),
+        extracted=extracted,
+        barcode=barcode,
+        authenticity=authenticity,
+        flags=id_flags,
+    )
+
+    # 4. Pure-Python services.
+    compliance = compliance_service.evaluate(extracted, context)
+
+    cross_doc_result = None
+    if secondary_doc is not None:
+        doc_fields = await _fetch_doc_fields_advisory(vision, id_front)
+        multi_page = await _fetch_multi_page_advisory(vision, id_front)
+        cross_doc_result = cross_doc_service.compare(extracted, doc_fields, multi_page=multi_page)
+
+    # 5. Compose Checks and score.
+    checks = Checks(
+        face_match=face,
+        id_verification=id_verification,
+        cross_doc=cross_doc_result,
+        tampering=tamper,
+        compliance=compliance,
+    )
+    verdict, trust_score, reasons = score(checks)
+
+    result = VerificationResult(
+        request_id=uuid4(),
+        timestamp=datetime.now(UTC),
+        verdict=verdict,
+        trust_score=trust_score,
+        reasons=reasons,
+        checks=checks,
+    )
+    log.info("verification_completed", verdict=verdict.value, trust_score=trust_score)
+    return result
+
+
+# ---------- small rewrap helpers (decorate raw-code flags in-place) ----------
+
+
+def _rewrap_face(r: FaceMatchResult) -> FaceMatchResult:
+    return r.model_copy(update={"flags": _decorate_flags(list(r.flags))})
+
+
+def _rewrap_barcode(r: BarcodeResult) -> BarcodeResult:
+    return r.model_copy(update={"flags": _decorate_flags(list(r.flags))})
+
+
+def _rewrap_authenticity(r: AuthenticityScore) -> AuthenticityScore:
+    return r.model_copy(update={"flags": _decorate_flags(list(r.flags))})
+
+
+def _rewrap_tamper(r: TamperingResult) -> TamperingResult:
+    return r.model_copy(update={"flags": _decorate_flags(list(r.flags))})

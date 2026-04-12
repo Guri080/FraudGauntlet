@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fraud Gauntlet — Mock Demo</title>
+  <link rel="stylesheet" href="/demo/demo.css" />
+</head>
+<body>
+  <header>
+    <h1>Fraud Gauntlet <span class="subtitle">— Mock Demo</span></h1>
+    <p class="disclaimer">
+      Temporary UI for exercising <code>POST /api/v1/verify</code> against the
+      backend's <code>MockVisionClient</code>. Scenario is selected by the
+      <strong>filename</strong> of the ID-front upload — pick a preset and the
+      file gets auto-renamed. See
+      <a href="/demo/README.md" target="_blank">README</a> for details.
+    </p>
+  </header>
+
+  <section class="presets">
+    <h2>Scenario presets</h2>
+    <div class="preset-buttons">
+      <button type="button" data-scenario="clean_pass" class="preset active">Clean Pass</button>
+      <button type="button" data-scenario="photo_swap" class="preset">Photo Swap</button>
+      <button type="button" data-scenario="barcode_desync" class="preset">Barcode Desync</button>
+      <button type="button" data-scenario="multi_page_inconsistency" class="preset">Multi-page Drift</button>
+      <button type="button" data-scenario="expired_id" class="preset">Expired ID</button>
+    </div>
+    <p class="preset-hint">
+      Active preset: <code id="active-preset">clean_pass</code> — ID-front/back
+      will be sent as <code><span id="active-filename">clean_pass_front.jpg</span></code>.
+    </p>
+  </section>
+
+  <form id="verify-form">
+    <h2>Upload</h2>
+    <label>
+      <span>selfie</span>
+      <input type="file" name="selfie" accept="image/*" required />
+    </label>
+    <label>
+      <span>id_front <em>(filename is overwritten by the active preset)</em></span>
+      <input type="file" name="id_front" accept="image/*" required />
+    </label>
+    <label>
+      <span>id_back</span>
+      <input type="file" name="id_back" accept="image/*" required />
+    </label>
+    <label>
+      <span>secondary_doc <em>(optional — triggers cross-doc)</em></span>
+      <input type="file" name="secondary_doc" accept="image/*,application/pdf" />
+    </label>
+
+    <h2>Compliance context <em>(all optional)</em></h2>
+    <label>
+      <span>transaction_state</span>
+      <input type="text" name="transaction_state" placeholder="TX" maxlength="2" />
+    </label>
+    <label>
+      <span>notary_commission_state</span>
+      <input type="text" name="notary_commission_state" placeholder="TX" maxlength="2" />
+    </label>
+    <label>
+      <span>notary_commission_expires</span>
+      <input type="date" name="notary_commission_expires" />
+    </label>
+
+    <button type="submit" class="primary">Verify ▶</button>
+  </form>
+
+  <section id="result" hidden>
+    <h2>Result</h2>
+    <div id="result-body"></div>
+  </section>
+
+  <script src="/demo/demo.js"></script>
+</body>
+</html>

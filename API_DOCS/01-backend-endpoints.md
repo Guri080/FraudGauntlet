@@ -34,13 +34,21 @@ All routes under `http://localhost:8000/api/v1`. All responses `application/json
 
 Max upload: 8 MB per file (env `MAX_UPLOAD_MB`).
 
+**Compliance context** — optional form fields (all `null` by default):
+
+| Field | Type | Triggers |
+|---|---|---|
+| `transaction_state` | `string (2-letter)` | `OUT_OF_STATE_ID_TX` / `OUT_OF_STATE_ID_FL` when issuing state differs |
+| `notary_commission_state` | `string (2-letter)` | reserved for future notary-state checks |
+| `notary_commission_expires` | `date` | `EXPIRED_NOTARY_COMMISSION` if in the past |
+
 **Response** — `200 OK` — [`VerificationResult`](./03-schemas.md#verificationresult).
 
 **Errors.**
 - `422` `ValidationFailed` — missing required file, wrong content-type, file > 8 MB.
 - `503` `VisionUnavailable` — vision service unreachable and `USE_MOCK_VISION=false`.
 
-**Status** · ⏳ Step 4.
+**Status** · ✅ implemented (v0.4.0).
 
 ---
 

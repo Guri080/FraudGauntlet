@@ -1,0 +1,49 @@
+{
+  "face_match": {
+    "passed": true,
+    "confidence": 0.94,
+    "similarity": 0.91,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "JANE",
+    "last_name": "DOE",
+    "middle_name": "M",
+    "dob": "1990-04-12",
+    "id_number": "D12345678",
+    "expiration": "2029-04-12",
+    "issue_date": "2021-04-12",
+    "address": "123 Main St, Austin, TX 78701",
+    "license_class": "C",
+    "issuing_state": "TX"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "JANE",
+    "last_name": "DOE",
+    "dob": "1990-04-12",
+    "id_number": "D12345678",
+    "expiration": "2029-04-12",
+    "issuing_state": "TX",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.94,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.95,
+    "ela_score": 0.15,
+    "edge_seam_score": 0.12,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "dob": "1990-04-12",
+    "address": "123 Main St, Austin, TX 78701"
+  }
+}

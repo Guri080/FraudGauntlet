@@ -12,6 +12,7 @@ If you're editing code, this folder should answer: *"What does my neighbor expec
 - **[03-schemas.md](./03-schemas.md)** — canonical Pydantic schemas. These are the types the frontend consumes (via auto-generated TS) and the shape the vision service must return.
 - **[04-flag-codes.md](./04-flag-codes.md)** — every `Flag.code` the backend can emit, with severity and rule citation.
 - **[changelog/](./changelog/)** — shared inbox between backend, frontend, and vision. One file per entry; no merge conflicts. Start with [`changelog/README.md`](./changelog/README.md).
+- **[../backend/app/demo/README.md](../backend/app/demo/README.md)** — temporary mock frontend served at `GET /demo/`; exercises `/verify` end-to-end without the Next.js app.
 
 ## Rules
 

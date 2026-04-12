@@ -106,6 +106,7 @@ def _ordered_models() -> list[type]:
         schemas.PageDiscrepancy,
         schemas.CrossDocResult,
         schemas.TamperingResult,
+        schemas.ComplianceContext,
         schemas.ComplianceResult,
         schemas.Checks,
         schemas.VerificationResult,

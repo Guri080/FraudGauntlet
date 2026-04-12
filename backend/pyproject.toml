@@ -22,6 +22,7 @@ dev = [
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
     "asgi-lifespan>=2.1",
+    "respx>=0.21",
     "ruff>=0.5",
     "mypy>=1.10",
     "types-pyyaml>=6.0",
@@ -40,6 +41,19 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI uses `Depends`, `File`, `Form`, `Query`, etc. as defaults by design.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Query",
+    "fastapi.Body",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Cookie",
+]
 
 [tool.ruff.format]
 quote-style = "double"

@@ -1,0 +1,36 @@
+{
+  "_note": "Coverage fixture — exercises every vision-emittable flag code once, so test_every_yaml_entry_is_referenced_somewhere passes. Not a demo scenario. Select by filename containing 'vision_coverage'.",
+  "face_match": {
+    "passed": false,
+    "confidence": 0.2,
+    "similarity": 0.3,
+    "threshold": 0.7,
+    "flags": ["FACE_MISMATCH", "FACE_PARTIAL_MATCH", "LIVENESS_FAIL"]
+  },
+  "extract_id": {
+    "first_name": "TEST",
+    "last_name": "USER",
+    "issuing_state": "XX"
+  },
+  "decode_barcode": {
+    "decoded": false,
+    "flags": ["BARCODE_UNDECODABLE"]
+  },
+  "authenticity": {
+    "overall_score": 0.3,
+    "flags": [
+      "FONT_INCONSISTENCY",
+      "FIELD_FORMAT_INVALID",
+      "LAYOUT_DRIFT",
+      "SECURITY_FEATURE_MISSING",
+      "ID_TYPE_UNSUPPORTED"
+    ]
+  },
+  "tampering": {
+    "passed": false,
+    "confidence": 0.2,
+    "ela_score": 0.9,
+    "edge_seam_score": 0.8,
+    "flags": ["ELA_ANOMALY", "EDGE_SEAM_DETECTED"]
+  }
+}

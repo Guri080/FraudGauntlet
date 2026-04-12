@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.v1 import health
+from app.api.v1 import health, verify
 
 router = APIRouter()
 router.include_router(health.router, tags=["health"])
+router.include_router(verify.router, tags=["verify"])

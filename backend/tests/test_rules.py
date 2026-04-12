@@ -10,26 +10,48 @@ These guard the CLAUDE.md §7 contract:
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
-
-import pytest
 
 from app.rules import _RULES_PATH, all_codes, attach_rule
 
 _VALID_SEVERITIES = {"HARD_FAIL", "SOFT_WARN"}
 
 _APP_DIR = Path(__file__).resolve().parent.parent / "app"
+_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "vision"
 _CODE_LITERAL_RE = re.compile(r'attach_rule\(\s*"([A-Z_]+)"')
 
 
 def _source_codes() -> set[str]:
-    """Grep `app/` for `attach_rule("CODE"...)` literals."""
+    """Every flag code that appears somewhere as an emitted value.
+
+    Two sources:
+    - `attach_rule("CODE"...)` literals in `app/` (backend-derived flags)
+    - `"flags": ["CODE", ...]` entries in vision fixtures (vision-emitted)
+    """
     found: set[str] = set()
     for path in _APP_DIR.rglob("*.py"):
         if path.name == "rules.py":  # skip the engine itself
             continue
         found.update(_CODE_LITERAL_RE.findall(path.read_text(encoding="utf-8")))
+
+    def _walk(node: object) -> None:
+        if isinstance(node, dict):
+            if "flags" in node and isinstance(node["flags"], list):
+                for f in node["flags"]:
+                    if isinstance(f, str):
+                        found.add(f)
+                    elif isinstance(f, dict) and isinstance(f.get("code"), str):
+                        found.add(f["code"])
+            for v in node.values():
+                _walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                _walk(v)
+
+    for path in _FIXTURES_DIR.glob("*.json"):
+        _walk(json.loads(path.read_text(encoding="utf-8")))
     return found
 
 
@@ -76,7 +98,6 @@ def test_every_code_used_in_source_exists_in_yaml() -> None:
     assert not missing, f"codes used in source but missing from yaml: {sorted(missing)}"
 
 
-@pytest.mark.skip(reason="re-enable after Step 4 orchestrator wires attach_rule into services")
 def test_every_yaml_entry_is_referenced_somewhere() -> None:
     unused = all_codes() - _source_codes()
     assert not unused, f"yaml entries never used in source: {sorted(unused)}"

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import io
+from collections.abc import AsyncIterator, Callable
 
 import pytest
 import pytest_asyncio
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
+from PIL import Image
 
 from app.config import get_settings
 from app.main import app
@@ -25,3 +27,26 @@ async def async_client() -> AsyncIterator[AsyncClient]:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             yield client
+
+
+def _make_jpeg(color: tuple[int, int, int]) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), color).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+@pytest.fixture
+def pillow_image_fixture() -> Callable[[str], tuple[bytes, bytes, bytes]]:
+    """Return a factory producing (selfie, id_front, id_back) bytes for a scenario.
+
+    The caller is responsible for posting these with the right multipart
+    *filename* so MockVisionClient's substring matcher picks up the scenario.
+    """
+
+    def _build(scenario: str) -> tuple[bytes, bytes, bytes]:
+        # Colour is just something deterministic per scenario; nothing reads pixels.
+        rgb_seed = hash(scenario) & 0xFFFFFF
+        colour = (rgb_seed >> 16 & 0xFF, rgb_seed >> 8 & 0xFF, rgb_seed & 0xFF)
+        return _make_jpeg(colour), _make_jpeg(colour), _make_jpeg(colour)
+
+    return _build

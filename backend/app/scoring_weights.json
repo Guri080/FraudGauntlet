@@ -1,0 +1,7 @@
+{
+  "face_match": 0.30,
+  "id_verification": 0.35,
+  "cross_doc": 0.15,
+  "tampering": 0.15,
+  "compliance": 0.05
+}
