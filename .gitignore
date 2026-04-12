@@ -88,9 +88,12 @@ node_modules/
 .nuxt/
 .svelte-kit/
 .turbo/
+.vercel/
 dist/
 out/
 .vite/
+*.tsbuildinfo
+next-env.d.ts.bak
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -117,3 +120,12 @@ Thumbs.db
 
 # ---- Claude / agent scratch ----
 .claude/
+CLAUDE.md
+
+# ---- Vision / agents ----
+vision/CLAUDE.md
+vision/models/
+
+# ---- Frontend / claude ----
+frontend/CLAUDE.md
+frontend/node_modules/
