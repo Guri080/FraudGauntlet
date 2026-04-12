@@ -18,37 +18,69 @@ function checkRectangleAlignment(
   ctx.drawImage(video, 0, 0, w, h);
   const data = ctx.getImageData(0, 0, w, h).data;
 
-  // Guide rect: 55% width, 45% height centered (smaller = more forgiving)
   const rx = Math.floor(w * 0.225);
   const ry = Math.floor(h * 0.275);
   const rw = Math.floor(w * 0.55);
   const rh = Math.floor(h * 0.45);
 
-  let strongEdges = 0;
-  let samples = 0;
-
   const brightness = (px: number, py: number) => {
-    const i = (py * w + px) * 4;
-    if (i < 0 || i + 2 >= data.length) return 128;
+    const clx = Math.max(0, Math.min(w - 1, px));
+    const cly = Math.max(0, Math.min(h - 1, py));
+    const i = (cly * w + clx) * 4;
     return (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
   };
 
-  // Sample with wider gap (5px inside/outside) for robustness
-  for (let x = rx; x < rx + rw; x += 6) {
-    if (Math.abs(brightness(x, ry + 4) - brightness(x, Math.max(0, ry - 5))) > 15) strongEdges++;
-    samples++;
-    if (Math.abs(brightness(x, ry + rh - 5) - brightness(x, Math.min(h - 1, ry + rh + 4))) > 15) strongEdges++;
-    samples++;
+  const DELTA = 22;
+  const PER_EDGE_THRESHOLD = 0.35;
+
+  // Check each of the 4 edges independently
+  let topHits = 0, topTotal = 0;
+  let bottomHits = 0, bottomTotal = 0;
+  let leftHits = 0, leftTotal = 0;
+  let rightHits = 0, rightTotal = 0;
+
+  for (let x = rx; x < rx + rw; x += 5) {
+    if (Math.abs(brightness(x, ry + 4) - brightness(x, ry - 5)) > DELTA) topHits++;
+    topTotal++;
+    if (Math.abs(brightness(x, ry + rh - 5) - brightness(x, ry + rh + 4)) > DELTA) bottomHits++;
+    bottomTotal++;
   }
-  for (let y = ry; y < ry + rh; y += 6) {
-    if (Math.abs(brightness(rx + 4, y) - brightness(Math.max(0, rx - 5), y)) > 15) strongEdges++;
-    samples++;
-    if (Math.abs(brightness(rx + rw - 5, y) - brightness(Math.min(w - 1, rx + rw + 4), y)) > 15) strongEdges++;
-    samples++;
+  for (let y = ry; y < ry + rh; y += 5) {
+    if (Math.abs(brightness(rx + 4, y) - brightness(rx - 5, y)) > DELTA) leftHits++;
+    leftTotal++;
+    if (Math.abs(brightness(rx + rw - 5, y) - brightness(rx + rw + 4, y)) > DELTA) rightHits++;
+    rightTotal++;
   }
 
-  // Lower threshold: 40% of edges showing contrast
-  return samples > 0 && strongEdges / samples > 0.4;
+  // All 4 edges must independently show sufficient contrast
+  const topOk = topTotal > 0 && topHits / topTotal > PER_EDGE_THRESHOLD;
+  const bottomOk = bottomTotal > 0 && bottomHits / bottomTotal > PER_EDGE_THRESHOLD;
+  const leftOk = leftTotal > 0 && leftHits / leftTotal > PER_EDGE_THRESHOLD;
+  const rightOk = rightTotal > 0 && rightHits / rightTotal > PER_EDGE_THRESHOLD;
+
+  if (!topOk || !bottomOk || !leftOk || !rightOk) return false;
+
+  // Interior uniformity: a card has moderately uniform brightness inside.
+  // Too low variance = blank wall, too high = busy scene, moderate = card.
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+  for (let y = ry + 3; y < ry + rh - 3; y += 4) {
+    for (let x = rx + 3; x < rx + rw - 3; x += 4) {
+      const b = brightness(x, y);
+      sum += b;
+      sumSq += b * b;
+      count++;
+    }
+  }
+  if (count === 0) return false;
+  const mean = sum / count;
+  const variance = sumSq / count - mean * mean;
+  const stddev = Math.sqrt(Math.max(0, variance));
+
+  // Card-like interior: stddev between 8 and 55
+  // < 8 = blank surface (wall, table), > 55 = cluttered scene
+  return stddev > 8 && stddev < 55;
 }
 
 function checkOvalAlignment(
