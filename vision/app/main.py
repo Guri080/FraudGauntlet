@@ -15,7 +15,7 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import barcode, face_match, health, ocr
+from app.api import authenticity, barcode, face_match, health, ocr, tampering
 from app.config import get_settings
 
 _settings = get_settings()
@@ -32,6 +32,16 @@ def create_app() -> FastAPI:
     app.include_router(barcode.router, tags=["barcode"])
     app.include_router(face_match.router, tags=["face-match"])
     app.include_router(ocr.router, tags=["ocr"])
+    # ⚠️ TEMPORARY STUBS — authenticity + tampering always return pass-through
+    # responses. They exist so `backend/scripts/scan.py` can run the full
+    # /verify pipeline end-to-end without 503-ing on missing endpoints.
+    # Teammate B: replace the bodies of these two files with real ML, then
+    # delete this warning block. See each file's module docstring for full
+    # replacement instructions. PHOTO_SWAP_SUSPECTED — our demo's
+    # highest-leverage fraud signal — WILL NOT FIRE until the tampering stub
+    # is replaced.
+    app.include_router(authenticity.router, tags=["authenticity"])  # ⚠️ STUB
+    app.include_router(tampering.router, tags=["tampering"])  # ⚠️ STUB
     logger.info("vision_started env=%s port=%s", _settings.app_env, _settings.bind_port)
     return app
 

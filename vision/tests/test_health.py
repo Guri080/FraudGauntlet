@@ -10,7 +10,12 @@ async def test_health_ok(async_client: AsyncClient) -> None:
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
+    # Ready subsystems (real or pass-through stub — both answer requests).
+    # `authenticity` and `tampering` are currently served by ⚠️ stubs; see
+    # their module docstrings. `liveness` is genuinely not implemented yet.
     assert body["barcode"] == "ready"
-    # Other subsystems are disabled until teammate B ships them.
-    assert body["ocr"] == "disabled"
-    assert body["face_match"] == "disabled"
+    assert body["ocr"] == "ready"
+    assert body["face_match"] == "ready"
+    assert body["authenticity"] == "ready"
+    assert body["tampering"] == "ready"
+    assert body["liveness"] == "disabled"

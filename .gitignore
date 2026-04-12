@@ -7,6 +7,14 @@
 vision/app/services/.env
 vision/.env
 
+# ---- Real ID images (PII) ----
+# scripts/scan.py reads from backend/samples/. Keep the folder shape (README +
+# .gitkeep) but NEVER commit the actual images. Per CLAUDE.md §11: "Never
+# commit, log, or persist real personal data."
+backend/samples/*
+!backend/samples/README.md
+!backend/samples/.gitkeep
+
 # ---- Python ----
 __pycache__/
 *.py[cod]
