@@ -1,64 +1,26 @@
-"""`POST /authenticity` — ID authenticity heuristics.
+"""`POST /authenticity` — ID authenticity detection using ResNet50.
 
-╔═══════════════════════════════════════════════════════════════════════╗
-║  ⚠️  ⚠️  ⚠️   TEMPORARY PASS-THROUGH STUB   ⚠️  ⚠️  ⚠️               ║
-║                                                                       ║
-║  This is NOT real authenticity detection. It always returns           ║
-║  `overall_score=0.9` with an empty flags list. A tampered or fake     ║
-║  ID will be silently reported as "looks genuine" by this file.        ║
-║                                                                       ║
-║  DO NOT ship to a real demo or production without replacing this.     ║
-║  It exists only so `backend/scripts/scan.py` can run end-to-end       ║
-║  while teammate B's real authenticity ML is still being built.        ║
-║                                                                       ║
-║  The backend calls `/authenticity` as one of five parallel vision     ║
-║  requests per `POST /verify`. A 404 here 503s the whole verify        ║
-║  pipeline, so some response is needed during development even if      ║
-║  the underlying ML isn't ready yet.                                   ║
-║                                                                       ║
-║  ─────── Replacement checklist for teammate B ─────────────           ║
-║  1. Read the multipart files `id_front` and `id_back`.                ║
-║  2. Run real heuristics:                                              ║
-║       - Font / typography comparison vs. state templates              ║
-║       - Field-format regex validation (license number format,         ║
-║         date formats, etc.)                                           ║
-║       - Layout / bounding-box drift from canonical template           ║
-║       - Security-feature detection (hologram, microprint)             ║
-║       - ID-type detection (is this even a government photo ID?)       ║
-║  3. Return `AuthenticityResponse(overall_score, flags=[...])`.        ║
-║  4. Emit raw flag code STRINGS in `flags` — never decorated           ║
-║     `Flag` objects (backend attaches citations via `attach_rule()`).  ║
-║  5. Valid raw codes (see `API_DOCS/04-flag-codes.md`):                ║
-║       - FONT_INCONSISTENCY                                            ║
-║       - FIELD_FORMAT_INVALID                                          ║
-║       - LAYOUT_DRIFT                                                  ║
-║       - SECURITY_FEATURE_MISSING                                      ║
-║       - ID_TYPE_UNSUPPORTED                                           ║
-║  6. `overall_score` ∈ [0,1]; higher = more likely genuine.            ║
-║  7. Wrap CPU-bound work in `asyncio.to_thread` — don't block the      ║
-║     event loop (parallel requests are real here).                     ║
-║                                                                       ║
-║  Contract source of truth: `backend/app/schemas/id_doc.py` →          ║
-║  `AuthenticityScore`. Response must pass `AuthenticityScore.          ║
-║  model_validate(your_dict)` on the backend side or the pipeline       ║
-║  will 503.                                                            ║
-║                                                                       ║
-║  ─────── Removal signal ────────────────────────────────────          ║
-║  When you ship real authenticity, delete this entire file's body      ║
-║  and replace. Also remove the `# stub; teammate B to replace` tag     ║
-║  from `vision/app/main.py`, and drop the corresponding warning from   ║
-║  `API_DOCS/changelog/2026-04-12-1930-backend-claude-scan-script.md`.  ║
-║                                                                       ║
-║  Introduced in: commit alongside `backend/scripts/scan.py` by         ║
-║  backend-claude, 2026-04-12.                                          ║
-╚═══════════════════════════════════════════════════════════════════════╝
+Uses a trained ResNet50 model to analyze ID front and back images for authenticity.
+Detects potential fraud indicators like font inconsistencies, layout drift,
+security feature tampering, and field format violations.
+
+Returns overall authenticity score (0-1, higher = more genuine) and specific
+flag codes for detected issues. Raw flags are decorated with regulatory
+citations by the backend layer.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, File, UploadFile
+import logging
+import tempfile
+from pathlib import Path
+
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
+from app.services.authenticity_checker import check_authenticity
+
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -72,11 +34,74 @@ async def authenticity(
     id_front: UploadFile = File(...),
     id_back: UploadFile = File(...),
 ) -> AuthenticityResponse:
-    """⚠️ STUB — see module docstring. Always returns "looks genuine"."""
-    # Drain the uploads so the multipart parser is happy. Real impl would
-    # read bytes into OpenCV/Pillow and run heuristics.
-    await id_front.read()
-    await id_back.read()
-    # TODO(teammate B): replace with real font/layout/security-feature ML.
-    # Until then, this lies about every ID being authentic.
-    return AuthenticityResponse(overall_score=0.9, flags=[])
+    """Analyze ID authenticity using trained ResNet50 model.
+
+    Processes both front and back images of an ID document to detect:
+    - Font and typography inconsistencies
+    - Layout drift from standard templates
+    - Missing or tampered security features
+    - Invalid field formats
+
+    Returns:
+        AuthenticityResponse with overall_score (0-1) and raw flag codes
+    """
+    temp_front = None
+    temp_back = None
+
+    try:
+        # Validate file types
+        for upload_file, side in [(id_front, "front"), (id_back, "back")]:
+            if not upload_file.content_type or not upload_file.content_type.startswith("image/"):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid file type for id_{side}. Expected image/*, got {upload_file.content_type}"
+                )
+
+        # Save uploaded files to temporary paths
+        temp_front = _save_upload_to_temp(id_front)
+        temp_back = _save_upload_to_temp(id_back)
+
+        logger.info("Processing authenticity check", extra={
+            "front_size": id_front.size,
+            "back_size": id_back.size
+        })
+
+        # Run authenticity analysis
+        overall_score, flags = await check_authenticity(temp_front, temp_back)
+
+        return AuthenticityResponse(
+            overall_score=overall_score,
+            flags=flags
+        )
+
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is
+        raise
+    except Exception as e:
+        logger.error(f"Authenticity endpoint failed: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail="Internal error during authenticity analysis"
+        )
+    finally:
+        # Clean up temporary files
+        for temp_path in [temp_front, temp_back]:
+            if temp_path and temp_path.exists():
+                try:
+                    temp_path.unlink()
+                except Exception as e:
+                    logger.warning(f"Failed to clean up temp file {temp_path}: {e}")
+
+
+def _save_upload_to_temp(upload_file: UploadFile) -> Path:
+    """Save uploaded file to temporary path for processing."""
+    suffix = Path(upload_file.filename or "unknown").suffix or ".jpg"
+    fd, temp_path = tempfile.mkstemp(suffix=suffix)
+
+    try:
+        with open(fd, 'wb') as f:
+            f.write(upload_file.file.read())
+        return Path(temp_path)
+    except Exception:
+        Path(temp_path).unlink(missing_ok=True)
+        raise

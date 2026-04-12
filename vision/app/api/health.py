@@ -34,12 +34,13 @@ async def health() -> HealthResponse:
         barcode="ready",
         ocr="ready",
         face_match="ready",
-        # authenticity + tampering are answering requests — but via pass-through
-        # stubs (see those modules' docstrings). `"ready"` here reflects that
-        # the endpoints respond successfully, NOT that the underlying ML is
-        # real. Until teammate B ships real implementations, treat any PASS
-        # verdict from /verify as trusting only 3 of 5 vision signals.
+        # authenticity now has real ResNet50-based ML implementation
         authenticity="ready",
+        # tampering is still answering requests via pass-through stub
+        # (see tampering module's docstring). `"ready"` here reflects that
+        # the endpoint responds successfully, NOT that the underlying ML is
+        # real. Until teammate B ships real tampering implementation, treat
+        # any PASS verdict from /verify as trusting only 4 of 5 vision signals.
         tampering="ready",
         liveness="disabled",
     )
