@@ -9,6 +9,7 @@ import {
   Scale,
 } from "lucide-react";
 import { CheckCard } from "./CheckCard";
+import { formatDaysToExpiration } from "@/lib/verdict";
 
 interface CheckCardGridProps {
   checks: Checks;
@@ -111,27 +112,16 @@ export function CheckCardGrid({ checks }: CheckCardGridProps) {
         passed={compliance.passed}
         flags={compliance.flags ?? []}
         keyStat={
-          compliance.days_to_expiration != null ? (
-            compliance.days_to_expiration >= 0 ? (
-              <p>
-                ID valid for{" "}
-                <span className="font-mono font-semibold">
-                  {compliance.days_to_expiration}
-                </span>{" "}
-                more days
-              </p>
-            ) : (
-              <p className="text-rose-600">
-                ID expired{" "}
-                <span className="font-mono font-semibold">
-                  {Math.abs(compliance.days_to_expiration)}
-                </span>{" "}
-                days ago
-              </p>
-            )
-          ) : (
-            <p className="text-zinc-500">Expiration unknown</p>
-          )
+          <p
+            className={
+              compliance.days_to_expiration != null &&
+              compliance.days_to_expiration < 0
+                ? "text-rose-600"
+                : ""
+            }
+          >
+            {formatDaysToExpiration(compliance.days_to_expiration)}
+          </p>
         }
       />
     </div>

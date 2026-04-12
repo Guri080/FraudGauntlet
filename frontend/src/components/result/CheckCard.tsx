@@ -27,15 +27,13 @@ export function CheckCard({
 
   if (dimmed) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-200 bg-white p-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Icon className="h-5 w-5 text-zinc-300" />
-            <span className="font-semibold text-zinc-400">{title}</span>
-          </div>
+      <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 p-5">
+        <div className="flex items-center gap-2">
+          <Icon className="h-5 w-5 text-emerald-400" />
+          <span className="font-semibold text-zinc-500">{title}</span>
         </div>
-        <p className="mt-3 text-sm text-zinc-400">
-          Not applicable — no secondary document provided
+        <p className="mt-3 text-sm text-zinc-500">
+          Upload a secondary document to unlock cross-document verification.
         </p>
       </div>
     );
