@@ -45,7 +45,7 @@ export function HeroResultCard() {
   }, []);
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+    <div className="ml-auto w-full max-w-[440px] rounded-xl border border-zinc-200 bg-white p-7 shadow-sm">
       <div className="flex items-baseline justify-between">
         <span className="text-xs uppercase tracking-wider text-zinc-500">
           VERIFICATION RESULT
@@ -53,9 +53,11 @@ export function HeroResultCard() {
         <span className="font-mono text-xs text-zinc-500">#VRF-4821</span>
       </div>
 
-      <div className="mt-4 flex items-baseline gap-2">
-        <span className="text-3xl font-semibold text-emerald-600">PASS</span>
-        <span className="text-sm text-zinc-600">All checks cleared</span>
+      <div className="mt-4">
+        <span className="text-4xl font-semibold leading-none text-emerald-600">
+          PASS
+        </span>
+        <p className="mt-2 text-sm text-zinc-500">All checks cleared</p>
       </div>
 
       <div className="mt-5">
@@ -68,11 +70,11 @@ export function HeroResultCard() {
         </div>
       </div>
 
-      <div className="mt-5 space-y-2">
+      <div className="mt-5 space-y-1.5">
         {checks.map((check, i) => (
           <div
             key={check.label}
-            className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5"
+            className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2"
           >
             <div className="flex items-center gap-2">
               {cyclingIndex === i ? (

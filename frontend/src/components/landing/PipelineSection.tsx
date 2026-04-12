@@ -8,7 +8,6 @@ import {
   Scale,
   CalendarClock,
   AlertTriangle,
-  Check,
 } from "lucide-react";
 import { Reveal } from "@/components/common/Reveal";
 import { PipelineCard } from "./PipelineCard";
@@ -30,10 +29,10 @@ function FaceMatchVisual() {
 
 function AuthenticityVisual() {
   return (
-    <div className="relative aspect-[16/10] w-full rounded-md border border-dashed border-zinc-300 bg-zinc-50 p-2">
-      <div className="absolute left-2 top-2 h-3 w-8 rounded-sm border border-dashed border-emerald-400" />
-      <div className="absolute left-1/2 top-1/2 h-4 w-12 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-dashed border-emerald-400" />
-      <div className="absolute bottom-2 right-2 h-3 w-10 rounded-sm border border-dashed border-emerald-400" />
+    <div className="relative h-20 w-32 rounded-md border border-dashed border-zinc-300 bg-zinc-50">
+      <div className="absolute left-2 top-2 h-3 w-6 rounded-sm border border-dashed border-emerald-400" />
+      <div className="absolute left-1/2 top-1/2 h-3 w-10 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-dashed border-emerald-400" />
+      <div className="absolute bottom-2 right-2 h-3 w-6 rounded-sm border border-dashed border-emerald-400" />
     </div>
   );
 }
@@ -56,27 +55,26 @@ function BarcodeVisual() {
 
 function OcrVisual() {
   return (
-    <div
-      className="font-mono text-[11px] text-zinc-700"
+    <pre
+      className="overflow-hidden whitespace-pre font-mono text-[11px] leading-snug text-zinc-700"
       style={{
-        maskImage: "linear-gradient(to bottom, black 60%, transparent)",
-        WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent)",
+        maskImage: "linear-gradient(to bottom, black 55%, transparent)",
+        WebkitMaskImage: "linear-gradient(to bottom, black 55%, transparent)",
       }}
     >
-      <div>{"{"}</div>
-      <div>{"  \"first_name\": \"John\","}</div>
-      <div>{"  \"dob\": \"1985-04-12\","}</div>
-      <div>{"  \"id_number\": \"D123…\","}</div>
-    </div>
+{`{
+  "first_name": "John",
+  "dob": "1985-04-12",
+  "id_number": "D123…",`}
+    </pre>
   );
 }
 
 function TamperingVisual() {
   return (
-    <div className="relative">
-      <div className="h-[60px] w-[60px] rounded bg-zinc-100" />
-      <div className="absolute bottom-0 right-0 h-6 w-6 rounded border border-dashed border-rose-500" />
-      <span className="absolute -bottom-4 right-0 font-mono text-[9px] text-rose-500">
+    <div className="relative h-16 w-16 rounded bg-zinc-100">
+      <div className="absolute -right-1 -top-1 h-8 w-8 rounded border border-dashed border-rose-400" />
+      <span className="absolute -right-1 -top-4 rounded bg-white px-0.5 font-mono text-[9px] text-rose-500">
         bbox
       </span>
     </div>
@@ -178,7 +176,7 @@ const cards = [
 
 export function PipelineSection() {
   return (
-    <section id="how-it-works" className="bg-zinc-50/50 py-24">
+    <section id="how-it-works" className="bg-zinc-50/50 py-28">
       <div className="mx-auto max-w-6xl px-6 md:px-8">
         <p className="text-xs uppercase tracking-wider text-zinc-500">
           <span className="text-emerald-500">•</span> VERIFICATION PIPELINE
@@ -198,6 +196,3 @@ export function PipelineSection() {
     </section>
   );
 }
-
-// Suppress unused import warnings — icons are used in the visual components
-void Check;

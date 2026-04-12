@@ -15,7 +15,7 @@ export function PipelineCard({
   visual,
 }: PipelineCardProps) {
   return (
-    <div className="flex min-h-[280px] flex-col rounded-xl border border-zinc-200 bg-white p-6 transition hover:border-zinc-300 hover:shadow-sm">
+    <div className="flex min-h-[280px] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white p-6 transition-all duration-200 hover:border-zinc-300 hover:shadow-sm">
       <div className="flex h-20 items-end">{visual}</div>
       <div className="mt-5 flex items-center gap-2">
         <Icon className="h-5 w-5 text-zinc-700" />

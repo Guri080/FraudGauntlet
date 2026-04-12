@@ -5,6 +5,7 @@ export function Footer() {
     <footer className="mt-24 border-t border-zinc-200 bg-zinc-50 py-8">
       <div className="mx-auto max-w-6xl px-6 md:px-8">
         <p className="text-center text-xs uppercase tracking-wider text-zinc-500">
+          <span className="mr-1 text-emerald-500">•</span>
           BUILT ON NIST SP 800-63A · AAMVA DL/ID · ISO/IEC 30107-3 · MISMO V3.6
         </p>
 
