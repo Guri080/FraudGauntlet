@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -62,6 +63,7 @@ export function CaptureWizard({ children }: CaptureWizardProps) {
   const currentStepIndex = STEP_ROUTES.indexOf(pathname);
   const currentStep = currentStepIndex >= 0 ? currentStepIndex + 1 : 1;
   const isFirstStep = currentStepIndex <= 0;
+  const footerCtx = useMemo(() => ({ setFooter }), [setFooter]);
 
   // Processing page renders without wizard chrome
   if (pathname === "/verify/processing") {
@@ -69,7 +71,7 @@ export function CaptureWizard({ children }: CaptureWizardProps) {
   }
 
   return (
-    <FooterContext.Provider value={{ setFooter }}>
+    <FooterContext.Provider value={footerCtx}>
       <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-4 py-8">
         {/* Wizard card */}
         <div className="flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
