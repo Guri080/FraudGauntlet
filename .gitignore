@@ -1,0 +1,119 @@
+# ---- Secrets / env ----
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual envs
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# uv / pip
+.uv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ---- Testing / coverage ----
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.dmypy.json
+dmypy.json
+
+# ---- Databases / local data ----
+*.db
+*.sqlite
+*.sqlite3
+dev.db
+test.db
+
+# ---- Vision model weights / caches ----
+vision/app/models/
+vision/**/*.onnx
+vision/**/*.pt
+vision/**/*.pth
+vision/**/*.pdparams
+vision/**/*.pdiparams
+vision/**/*.pdmodel
+~/.paddleocr/
+.deepface/
+.cache/
+
+# ---- Uploaded / generated media (may contain PII) ----
+uploads/
+tmp/
+tmp_*/
+*.log
+logs/
+
+# ---- Node / frontend ----
+node_modules/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+dist/
+out/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- OS ----
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ---- Editors / IDEs ----
+.vscode/
+!.vscode/settings.json.example
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+
+# ---- Claude / agent scratch ----
+.claude/
