@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Upload, Cpu, ClipboardCheck, Check } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 /* ── Step 1 mock: phone with ID outline ─────────────────────── */
 function CaptureMock() {
   return (
-    <div className="flex items-center justify-center">
-      <div className="relative flex h-40 w-32 items-center justify-center rounded-xl border-2 border-zinc-300">
-        <div className="h-12 w-20 rounded border border-dashed border-zinc-400" />
-        <div className="absolute bottom-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-zinc-300" />
+    <div className="flex h-full items-center justify-center">
+      <div className="relative flex h-44 w-[120px] items-center justify-center rounded-2xl border-2 border-zinc-300 bg-white shadow-sm">
+        <div className="h-14 w-[72px] rounded border border-dashed border-zinc-400 bg-zinc-50" />
+        <div className="absolute bottom-3 left-1/2 h-5 w-5 -translate-x-1/2 rounded-full border-2 border-zinc-300" />
       </div>
     </div>
   );
@@ -37,7 +38,7 @@ function AnalyzeMock() {
                   next[i] = true;
                   return next;
                 }),
-              i * 250,
+              i * 300,
             );
           });
         }
@@ -53,17 +54,21 @@ function AnalyzeMock() {
   return (
     <div
       ref={ref}
-      className="flex flex-col items-center justify-center gap-2 py-4"
+      className="flex h-full flex-col items-center justify-center gap-3"
     >
       {labels.map((label, i) => (
         <div
           key={label}
-          className={`flex items-center gap-2 text-sm transition-opacity duration-300 ${
-            visible[i] ? "opacity-100" : "opacity-0"
+          className={`flex items-center gap-2.5 transition-all duration-500 ${
+            visible[i]
+              ? "translate-y-0 opacity-100"
+              : "translate-y-2 opacity-0"
           }`}
         >
-          <Check className="h-4 w-4 text-emerald-600" />
-          <span className="text-zinc-700">{label}</span>
+          <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50">
+            <Check className="h-3 w-3 text-emerald-600" />
+          </div>
+          <span className="text-sm font-medium text-zinc-700">{label}</span>
         </div>
       ))}
     </div>
@@ -73,20 +78,56 @@ function AnalyzeMock() {
 /* ── Step 3 mock: mini verdict card ─────────────────────────── */
 function DecideMock() {
   return (
-    <div className="flex items-center justify-center">
-      <div className="w-28 rounded-lg border border-zinc-200 bg-white p-3 text-center">
-        <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+    <div className="flex h-full items-center justify-center">
+      <div className="w-32 rounded-xl border border-zinc-200 bg-white p-4 text-center shadow-sm">
+        <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
           PASS
         </span>
-        <p className="mt-1.5 font-mono text-[10px] text-zinc-500">
-          score: 0.94
-        </p>
+        <p className="mt-2 font-mono text-xs text-zinc-500">score: 0.94</p>
       </div>
     </div>
   );
 }
 
-/* ── Steps data ─────────────────────────────────────────────── */
+/* ── Step card ──────────────────────────────────────────────── */
+function StepCard({
+  num,
+  icon: Icon,
+  title,
+  description,
+  mock,
+}: {
+  num: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  mock: React.ReactNode;
+}) {
+  return (
+    <div className="group flex flex-col">
+      {/* Text block — fixed height so all three align */}
+      <div className="flex min-h-[140px] flex-col">
+        <div className="flex items-center gap-2.5">
+          <span className="font-mono text-sm font-medium text-zinc-400">
+            {num}
+          </span>
+          <Icon className="h-4 w-4 text-zinc-400 transition-colors duration-300 group-hover:text-emerald-500" />
+        </div>
+        <h3 className="mt-3 text-lg font-semibold text-zinc-900">{title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+          {description}
+        </p>
+      </div>
+
+      {/* Mock visual — equal height, centered */}
+      <div className="mt-4 flex h-[200px] items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50/80 p-5 transition-all duration-300 group-hover:border-zinc-300 group-hover:bg-zinc-50 group-hover:shadow-sm">
+        {mock}
+      </div>
+    </div>
+  );
+}
+
+/* ── Section ──────────────────────────────────────────────────── */
 const steps = [
   {
     num: "01",
@@ -114,7 +155,6 @@ const steps = [
   },
 ];
 
-/* ── Section ──────────────────────────────────────────────────── */
 export function HowItWorks() {
   return (
     <section className="bg-white py-28">
@@ -126,25 +166,9 @@ export function HowItWorks() {
           Three steps to a verified identity.
         </h2>
 
-        <div className="mt-14 grid grid-cols-1 gap-10 md:grid-cols-3">
+        <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-3">
           {steps.map((step) => (
-            <div key={step.num}>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-sm text-zinc-500">
-                  {step.num}
-                </span>
-                <step.icon className="h-4 w-4 text-zinc-600" />
-              </div>
-              <h3 className="mt-2 text-lg font-semibold text-zinc-900">
-                {step.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-                {step.description}
-              </p>
-              <div className="mt-5 flex min-h-[160px] items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-                {step.mock}
-              </div>
-            </div>
+            <StepCard key={step.num} {...step} />
           ))}
         </div>
       </div>

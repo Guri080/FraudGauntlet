@@ -1,44 +1,43 @@
-import { AlertTriangle } from "lucide-react";
-import { Reveal } from "@/components/common/Reveal";
+"use client";
+
+import { InfiniteMovingCards } from "@/components/ui/infinite-moving-cards";
 
 const cases = [
   {
-    id: "01",
-    title: "Ohio — Salone v. Stovall",
-    meta: "2022 · Ohio · cross-doc failure",
-    description:
+    quote:
       "Fraudulent deed transfer using a forged notarization — the case that defined cross-document integrity checks.",
+    name: "Salone v. Stovall",
+    title: "2022 · Ohio · cross-doc failure",
   },
   {
-    id: "02",
-    title: "Graceland Attempt, 2024",
-    meta: "2024 · Tennessee · forged notary seal",
-    description:
+    quote:
       "Attempted fraudulent sale of Elvis Presley's estate using fabricated identity documents and forged signatures.",
+    name: "Graceland Attempt",
+    title: "2024 · Tennessee · forged notary seal",
   },
   {
-    id: "03",
-    title: "Queens, NY — $1.5M",
-    meta: (
-      <>
-        2025 · Queens NY ·{" "}
-        <span className="font-semibold text-zinc-900">$1.5M</span>
-      </>
-    ),
-    description:
+    quote:
       "A homeowner discovered their property had been sold without their knowledge using a stolen identity at closing.",
+    name: "Queens, NY — $1.5M",
+    title: "2025 · Queens NY · identity theft",
   },
   {
-    id: "04",
-    title: "FBI IC3 2024 Report",
-    meta: (
-      <>
-        2024 · Federal ·{" "}
-        <span className="font-semibold text-zinc-900">$173.5M in losses</span>
-      </>
-    ),
-    description:
+    quote:
       "$173.5 million in real-estate fraud losses reported in a single year. Title fraud is the fastest-growing category.",
+    name: "FBI IC3 2024 Report",
+    title: "2024 · Federal · $173.5M in losses",
+  },
+  {
+    quote:
+      "A notary unknowingly certified a forged power of attorney, enabling the fraudulent sale of a $2.3M commercial property.",
+    name: "Miami-Dade POA Fraud",
+    title: "2023 · Florida · forged POA",
+  },
+  {
+    quote:
+      "Stolen identity used to refinance a property, diverting $890K in equity before the real owner discovered the lien.",
+    name: "Chicago Equity Strip",
+    title: "2024 · Illinois · equity fraud",
   },
 ];
 
@@ -52,30 +51,14 @@ export function FraudCasesSection() {
         <h2 className="mt-4 text-4xl font-bold tracking-tight text-zinc-900">
           Grounded in real fraud cases.
         </h2>
+        <p className="mt-4 max-w-lg text-base leading-relaxed text-zinc-600">
+          Every check in the pipeline is traced to a real-world failure. These
+          cases shaped the rules our engine enforces.
+        </p>
+      </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {cases.map((c, i) => (
-            <Reveal key={c.id} delay={i * 100}>
-              <div className="relative rounded-xl border border-zinc-200 border-l-2 bg-white p-6 transition-all duration-200 [border-left-color:theme(colors.zinc.300)] hover:shadow-sm hover:[border-left-color:theme(colors.emerald.500)]">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-zinc-500" />
-                  <span className="font-mono text-xs text-zinc-500">
-                    CASE {c.id}
-                  </span>
-                </div>
-                <h3 className="mt-2 text-base font-semibold text-zinc-900">
-                  {c.title}
-                </h3>
-                <p className="mt-1 font-mono text-[11px] text-zinc-500">
-                  {c.meta}
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-                  {c.description}
-                </p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+      <div className="mt-14">
+        <InfiniteMovingCards items={cases} direction="left" speed="slow" />
       </div>
     </section>
   );
