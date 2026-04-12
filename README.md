@@ -1,4 +1,4 @@
-# ID Verify AI
+# Fraud Gauntlet
 
 A system for validating government-issued IDs, extracting their fields into structured data, and flagging fraud or compliance issues in a form that plugs into existing notary and loan-origination workflows.
 
