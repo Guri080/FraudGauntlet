@@ -126,5 +126,92 @@
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+@keyframes scan-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes shake-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-2px);
+  }
+  40% {
+    transform: translateX(2px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes progress-sweep {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  .animate-breathe {
+    animation: breathe 2s ease-in-out infinite;
+  }
+  .animate-scan-rotate {
+    animation: scan-rotate 3s linear infinite;
+    transform-origin: center;
+  }
+  .animate-pop-in {
+    animation: pop-in 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .animate-shake-x {
+    animation: shake-x 400ms ease-in-out;
+  }
+  .animate-progress-sweep {
+    animation: progress-sweep 300ms ease-out both;
+  }
+  .animate-fade-up {
+    animation: fade-up 500ms ease-out both;
   }
 }
