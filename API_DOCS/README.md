@@ -16,6 +16,5 @@ If you're editing code, this folder should answer: *"What does my neighbor expec
 ## Rules
 
 1. **Backend owns these docs.** If a change is needed in a schema or endpoint, backend updates the doc **in the same commit** as the code.
-2. **Vision and frontend read-only.** If either side needs a change, file an issue tagged `contract-change` and wait for backend to update docs first.
-3. **The generated TS file is derived.** `frontend/src/types/api.ts` is regenerated from backend Pydantic models via `backend/scripts/export_ts_types.py`. Don't edit it by hand.
-4. **CLAUDE.md references PMD.** The Notion PMD is the external source of truth; these files are the in-repo mirror, kept in sync.
+2. **The generated TS file is derived.** `frontend/src/types/api.ts` is regenerated from backend Pydantic models via `backend/scripts/export_ts_types.py`. Don't edit it by hand.
+3. **CLAUDE.md references PMD.** The Notion PMD is the external source of truth; these files are the in-repo mirror, kept in sync.
