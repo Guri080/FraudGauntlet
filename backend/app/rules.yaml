@@ -1,0 +1,192 @@
+# Regulatory citation table. Mirrors API_DOCS/04-flag-codes.md.
+# attach_rule(code, **ctx) in app/rules.py wraps raw codes emitted by vision
+# or derived in backend into fully-populated Flag objects. Descriptions may
+# contain {placeholders} filled from attach_rule kwargs.
+
+# ---------------- Compliance (L4) ----------------
+
+EXPIRED:
+  severity: HARD_FAIL
+  authority: NIST SP 800-63A
+  section: "§5.2.1"
+  description: "Identity document has been expired for {days} day(s)."
+  secondary_refs:
+    - "MISMO v3.6 §ID.EXP"
+    - "UETA §12"
+
+EXPIRING_SOON:
+  severity: SOFT_WARN
+  authority: NIST SP 800-63A
+  section: "§5.1.2"
+  description: "Identity document expires in {days} day(s); review before signing."
+  secondary_refs:
+    - "MISMO v3.6 §ID.EXP"
+
+OUT_OF_STATE_ID_TX:
+  severity: SOFT_WARN
+  authority: Texas Government Code
+  section: "Ch. 406"
+  description: "Signer presented a non-Texas ID for a Texas property transaction."
+  secondary_refs:
+    - "MISMO v3.6 §ID.STATE"
+
+OUT_OF_STATE_ID_FL:
+  severity: SOFT_WARN
+  authority: Florida Statutes
+  section: "§117.05"
+  description: "Signer presented a non-Florida ID for a Florida property transaction."
+  secondary_refs:
+    - "MISMO v3.6 §ID.STATE"
+
+ID_TYPE_UNSUPPORTED:
+  severity: HARD_FAIL
+  authority: NIST SP 800-63A
+  section: "§5.2.3"
+  description: "Presented document is not a government-issued photo ID."
+  secondary_refs:
+    - "MISMO v3.6 §ID.TYPE"
+
+EXPIRED_NOTARY_COMMISSION:
+  severity: HARD_FAIL
+  authority: UETA
+  section: "§12"
+  description: "Notary commission is expired; notarization is not legally valid."
+  secondary_refs:
+    - "Texas Government Code Ch. 406"
+    - "Florida Statutes §117.05"
+
+# ---------------- Authenticity (L1) ----------------
+
+BARCODE_DESYNC:
+  severity: HARD_FAIL
+  authority: AAMVA DL/ID Card Design Standard
+  section: "Annex D (PDF417)"
+  description: "OCR-extracted fields disagree with the AAMVA PDF417 barcode payload."
+  secondary_refs:
+    - "NIST SP 800-63A §5.2.2"
+
+BARCODE_UNDECODABLE:
+  severity: SOFT_WARN
+  authority: AAMVA DL/ID Card Design Standard
+  section: "Annex D (PDF417)"
+  description: "PDF417 barcode on the ID back could not be decoded."
+  secondary_refs: []
+
+FONT_INCONSISTENCY:
+  severity: SOFT_WARN
+  authority: AAMVA DL/ID Card Design Standard
+  section: "§2.3 Typography"
+  description: "Text rendering on the ID does not match the expected state template."
+  secondary_refs:
+    - "NIST SP 800-63A §5.2.2"
+
+FIELD_FORMAT_INVALID:
+  severity: SOFT_WARN
+  authority: AAMVA DL/ID Card Design Standard
+  section: "§3.1 Field Formats"
+  description: "One or more fields failed state-specific format validation."
+  secondary_refs: []
+
+LAYOUT_DRIFT:
+  severity: SOFT_WARN
+  authority: AAMVA DL/ID Card Design Standard
+  section: "§2.1 Layout"
+  description: "Bounding boxes of fields drift from the canonical state template."
+  secondary_refs: []
+
+SECURITY_FEATURE_MISSING:
+  severity: SOFT_WARN
+  authority: AAMVA DL/ID Card Design Standard
+  section: "Annex C Security Features"
+  description: "Expected security feature (hologram/microprint) was not detected."
+  secondary_refs:
+    - "NIST SP 800-63A §5.2.4"
+
+# ---------------- Biometrics ----------------
+
+FACE_MISMATCH:
+  severity: HARD_FAIL
+  authority: NIST SP 800-63B
+  section: "§5.2.3 Biometrics"
+  description: "Selfie does not match the ID photo (similarity below threshold)."
+  secondary_refs:
+    - "ISO/IEC 30107-3"
+
+FACE_PARTIAL_MATCH:
+  severity: SOFT_WARN
+  authority: NIST SP 800-63B
+  section: "§5.2.3 Biometrics"
+  description: "Selfie-to-ID similarity in the grey zone; manual review recommended."
+  secondary_refs: []
+
+LIVENESS_FAIL:
+  severity: HARD_FAIL
+  authority: ISO/IEC 30107-3
+  section: "§9 Presentation Attack Detection"
+  description: "Liveness check failed; presentation attack suspected."
+  secondary_refs:
+    - "NIST SP 800-63B §5.2.3"
+
+# ---------------- Cross-document (L3) ----------------
+
+NAME_MISMATCH:
+  severity: HARD_FAIL
+  authority: MISMO
+  section: "v3.6 §ID.NAME"
+  description: "Name on the ID does not match the name on the supporting document."
+  secondary_refs:
+    - "NIST SP 800-63A §5.2.2"
+
+NAME_PARTIAL_MATCH:
+  severity: SOFT_WARN
+  authority: MISMO
+  section: "v3.6 §ID.NAME"
+  description: "Names partially match (e.g. nickname vs. legal name); manual review recommended."
+  secondary_refs: []
+
+DOB_MISMATCH:
+  severity: HARD_FAIL
+  authority: MISMO
+  section: "v3.6 §ID.DOB"
+  description: "Date of birth on the ID does not match the supporting document."
+  secondary_refs:
+    - "NIST SP 800-63A §5.2.2"
+
+ADDRESS_MISMATCH:
+  severity: SOFT_WARN
+  authority: MISMO
+  section: "v3.6 §ID.ADDR"
+  description: "Address on the ID differs from the supporting document after normalization."
+  secondary_refs: []
+
+MULTI_PAGE_INCONSISTENCY:
+  severity: HARD_FAIL
+  authority: MISMO
+  section: "v3.6 §DOC.CONSISTENCY"
+  description: "Fields drift across pages of the same instrument (Salone v. Stovall pattern)."
+  secondary_refs:
+    - "UETA §12"
+
+# ---------------- Tampering ----------------
+
+PHOTO_SWAP_SUSPECTED:
+  severity: HARD_FAIL
+  authority: NIST SP 800-63A
+  section: "§5.2.4 Document Tampering"
+  description: "Photo region shows signs of replacement (ELA + edge-seam both elevated)."
+  secondary_refs:
+    - "ISO/IEC 30107-3"
+
+ELA_ANOMALY:
+  severity: SOFT_WARN
+  authority: NIST SP 800-63A
+  section: "§5.2.4 Document Tampering"
+  description: "Error-level analysis flagged anomalous JPEG compression regions."
+  secondary_refs: []
+
+EDGE_SEAM_DETECTED:
+  severity: SOFT_WARN
+  authority: NIST SP 800-63A
+  section: "§5.2.4 Document Tampering"
+  description: "Edge-seam classifier detected a potential pasted region."
+  secondary_refs: []

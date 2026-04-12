@@ -150,17 +150,32 @@ One per compared field (first_name, dob, address, etc.).
 
 ---
 
+## PageDiscrepancy
+
+A single field that disagrees between pages of a multi-page document. Powers the *Salone v. Stovall* visual.
+
+| Field | Type | Notes |
+|---|---|---|
+| `page` | `number` (≥1) | 1-indexed page where the drift was detected |
+| `field` | `string` | canonical field name (e.g. `"last_name"`, `"address"`) |
+| `expected` | `string` | value from the canonical / first page |
+| `found` | `string` | value found on this page |
+
+---
+
 ## CrossDocResult
 
 **Composite.** Returned by backend `POST /verify/cross-doc`.
 
-| Field | Type |
-|---|---|
-| `passed` | `boolean` |
-| `confidence` | `number [0,1]` |
-| `fields` | `FieldMatch[]` |
-| `multi_page_consistent` | `boolean` |
-| `flags` | `Flag[]` |
+| Field | Type | Notes |
+|---|---|---|
+| `passed` | `boolean` | |
+| `confidence` | `number [0,1]` | |
+| `fields` | `FieldMatch[]` | |
+| `multi_page_consistent` | `boolean` | false when any `page_discrepancies[]` entry exists |
+| `pages_analyzed` | `number` (≥1) | default `1` for single-image docs |
+| `page_discrepancies` | `PageDiscrepancy[]` | empty when `multi_page_consistent: true` |
+| `flags` | `Flag[]` | |
 
 ---
 
@@ -183,15 +198,16 @@ One per compared field (first_name, dob, address, etc.).
 
 **Composite.** Computed **in backend** — no vision call. Pure-Python rules over `ExtractedId` + request context (transaction state, notary commission).
 
-| Field | Type |
-|---|---|
-| `passed` | `boolean` |
-| `confidence` | `number [0,1]` |
-| `expiration_ok` | `boolean` |
-| `state_ok` | `boolean` |
-| `id_type_ok` | `boolean` |
-| `notary_commission_ok` | `boolean` |
-| `flags` | `Flag[]` |
+| Field | Type | Notes |
+|---|---|---|
+| `passed` | `boolean` | |
+| `confidence` | `number [0,1]` | |
+| `expiration_ok` | `boolean` | |
+| `state_ok` | `boolean` | |
+| `id_type_ok` | `boolean` | |
+| `notary_commission_ok` | `boolean` | |
+| `days_to_expiration` | `number \| null` | signed — **negative = already expired that many days ago**; `null` when expiration is unknown |
+| `flags` | `Flag[]` | |
 
 ---
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.schemas._common import Flag, RuleCitation, Verdict
 from app.schemas.compliance import ComplianceResult
-from app.schemas.cross_doc import CrossDocResult, FieldMatch
+from app.schemas.cross_doc import CrossDocResult, FieldMatch, PageDiscrepancy
 from app.schemas.face import FaceMatchResult
 from app.schemas.id_doc import (
     AuthenticityScore,
@@ -26,6 +26,7 @@ __all__ = [
     "FieldMatch",
     "Flag",
     "IdVerificationResult",
+    "PageDiscrepancy",
     "RuleCitation",
     "TamperingResult",
     "Verdict",

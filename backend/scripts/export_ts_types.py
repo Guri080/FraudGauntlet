@@ -103,6 +103,7 @@ def _ordered_models() -> list[type]:
         schemas.AuthenticityScore,
         schemas.IdVerificationResult,
         schemas.FieldMatch,
+        schemas.PageDiscrepancy,
         schemas.CrossDocResult,
         schemas.TamperingResult,
         schemas.ComplianceResult,

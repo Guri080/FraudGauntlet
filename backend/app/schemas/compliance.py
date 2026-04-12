@@ -16,4 +16,11 @@ class ComplianceResult(BaseModel):
     state_ok: bool
     id_type_ok: bool = True
     notary_commission_ok: bool = True
+    days_to_expiration: int | None = Field(
+        default=None,
+        description=(
+            "Signed days until the ID expires. Negative = already expired "
+            "that many days ago. None when expiration is unknown."
+        ),
+    )
     flags: list[Flag] = Field(default_factory=list)

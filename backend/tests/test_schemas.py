@@ -16,6 +16,7 @@ from app.schemas import (
     FieldMatch,
     Flag,
     IdVerificationResult,
+    PageDiscrepancy,
     RuleCitation,
     TamperingResult,
     Verdict,
@@ -74,8 +75,8 @@ def test_full_verification_result_roundtrips() -> None:
             flags=[flag],
         ),
         cross_doc=CrossDocResult(
-            passed=True,
-            confidence=0.9,
+            passed=False,
+            confidence=0.6,
             fields=[
                 FieldMatch(
                     field="first_name",
@@ -85,6 +86,16 @@ def test_full_verification_result_roundtrips() -> None:
                     confidence=0.95,
                 )
             ],
+            multi_page_consistent=False,
+            pages_analyzed=2,
+            page_discrepancies=[
+                PageDiscrepancy(
+                    page=2,
+                    field="last_name",
+                    expected="Stovall",
+                    found="Stovali",
+                )
+            ],
         ),
         tampering=TamperingResult(passed=True, confidence=0.8, ela_score=0.3, edge_seam_score=0.2),
         compliance=ComplianceResult(
@@ -92,6 +103,7 @@ def test_full_verification_result_roundtrips() -> None:
             confidence=0.5,
             expiration_ok=False,
             state_ok=True,
+            days_to_expiration=-3,
             flags=[flag],
         ),
     )
@@ -110,6 +122,11 @@ def test_full_verification_result_roundtrips() -> None:
     assert rebuilt.verdict is Verdict.FAIL
     assert rebuilt.reasons == ["EXPIRED"]
     assert rebuilt.checks.id_verification.flags[0].code == "EXPIRED"
+    assert rebuilt.checks.compliance.days_to_expiration == -3
+    assert rebuilt.checks.cross_doc is not None
+    assert rebuilt.checks.cross_doc.pages_analyzed == 2
+    assert rebuilt.checks.cross_doc.page_discrepancies[0].page == 2
+    assert rebuilt.checks.cross_doc.page_discrepancies[0].found == "Stovali"
 
 
 def test_trust_score_bounds_enforced() -> None:

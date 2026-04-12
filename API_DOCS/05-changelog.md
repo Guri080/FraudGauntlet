@@ -1,16 +1,25 @@
-# Contract changelog
+# Changelog
 
-Append a dated entry every time a schema or endpoint changes. Newest on top. Semver-ish:
+> **Moved.** The changelog is now a directory of one-file-per-entry so backend, frontend, and vision can all ship entries without merge conflicts.
+>
+> See **[`changelog/`](./changelog/)** and read **[`changelog/README.md`](./changelog/README.md)** for the protocol.
 
-- **Major** — breaking schema change, removed endpoint, renamed field.
-- **Minor** — new endpoint or optional field added.
-- **Patch** — doc clarification, typo, new flag code.
+### Why
 
----
+A single append-only file becomes a merge-conflict magnet the moment two people edit it on different branches. One-file-per-entry eliminates that class of conflict entirely — two new files with different names never conflict.
 
-## v0.1.0 — 2026-04-11 (initial lock)
+### Quick commands
 
-- Established schemas: `Verdict`, `RuleCitation`, `Flag`, `FaceMatchResult`, `ExtractedId`, `BarcodeResult`, `AuthenticityScore`, `IdVerificationResult`, `FieldMatch`, `CrossDocResult`, `TamperingResult`, `ComplianceResult`, `Checks`, `VerificationResult`.
-- Endpoints declared: `GET /health` (implemented), `POST /verify`, `POST /verify/face`, `POST /verify/id`, `POST /verify/cross-doc` (pending Steps 4–5).
-- Vision contract: `VisionClient` Protocol with 6 methods mapped to 6 HTTP endpoints.
-- TS export script: `backend/scripts/export_ts_types.py` — generates `frontend/src/types/api.ts`.
+```bash
+# See everything in chronological order
+ls -1 API_DOCS/changelog/ | grep -v '^README' | sort
+
+# Latest 5
+ls -1 API_DOCS/changelog/ | grep -v '^README' | sort | tail -5
+
+# Anything addressed to or from frontend
+ls -1 API_DOCS/changelog/ | grep frontend-claude
+
+# Search bodies
+grep -l "days_to_expiration" API_DOCS/changelog/*.md
+```

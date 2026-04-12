@@ -17,6 +17,7 @@ def test_ts_export_contains_every_public_schema() -> None:
         "export interface AuthenticityScore",
         "export interface IdVerificationResult",
         "export interface FieldMatch",
+        "export interface PageDiscrepancy",
         "export interface CrossDocResult",
         "export interface TamperingResult",
         "export interface ComplianceResult",
