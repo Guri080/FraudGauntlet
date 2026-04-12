@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
 
 export const InfiniteMovingCards = ({
@@ -21,45 +21,38 @@ export const InfiniteMovingCards = ({
   pauseOnHover?: boolean;
   className?: string;
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLUListElement>(null);
-  const [started, setStarted] = useState(false);
+  const initialized = useRef(false);
+
+  const dur = speed === "fast" ? "20s" : speed === "normal" ? "40s" : "80s";
+  const dir = direction === "left" ? "normal" : "reverse";
 
   useEffect(() => {
-    const container = containerRef.current;
     const scroller = scrollerRef.current;
-    if (!container || !scroller || started) return;
+    if (!scroller || initialized.current) return;
+    initialized.current = true;
 
-    // Clone items for seamless loop
+    // Clone all children for seamless infinite loop
     Array.from(scroller.children).forEach((child) => {
       scroller.appendChild(child.cloneNode(true));
     });
 
-    // Set CSS custom properties
-    container.style.setProperty(
-      "--animation-direction",
-      direction === "left" ? "forwards" : "reverse",
-    );
-    const dur = speed === "fast" ? "20s" : speed === "normal" ? "40s" : "80s";
-    container.style.setProperty("--animation-duration", dur);
-
-    setStarted(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Apply animation directly via style — bypasses Tailwind layer purging
+    scroller.style.animation = `marquee-scroll ${dur} ${dir} linear infinite`;
+  }, [dur, dir]);
 
   return (
     <div
-      ref={containerRef}
       className={cn(
-        "scroller relative z-20 mx-auto overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_20%,white_80%,transparent)]",
+        "relative w-full overflow-hidden",
+        "[mask-image:linear-gradient(to_right,transparent,white_10%,white_90%,transparent)]",
         className,
       )}
     >
       <ul
         ref={scrollerRef}
         className={cn(
-          "flex w-max min-w-full shrink-0 flex-nowrap gap-4 py-4",
-          started && "animate-scroll",
+          "flex w-max shrink-0 flex-nowrap gap-4 py-4",
           pauseOnHover && "hover:[animation-play-state:paused]",
         )}
       >
