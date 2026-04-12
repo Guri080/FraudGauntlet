@@ -41,14 +41,16 @@ export function CheckCard({
 
   return (
     <>
-      <div className="rounded-xl border border-zinc-200 bg-white p-5">
+      <div className="rounded-xl border border-zinc-200 bg-white p-5 transition-shadow duration-200 hover:shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Icon className="h-5 w-5 text-zinc-700" />
+            <Icon
+              className={`h-5 w-5 ${passed ? "text-emerald-600" : "text-rose-500"}`}
+            />
             <span className="font-semibold text-zinc-900">{title}</span>
           </div>
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
               passed
                 ? "bg-emerald-50 text-emerald-700"
                 : "bg-rose-50 text-rose-700"

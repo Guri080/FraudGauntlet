@@ -1,7 +1,6 @@
 "use client";
 
 import { trustScoreBarClass } from "@/lib/verdict";
-import { Progress } from "@/components/ui/progress";
 
 interface TrustGaugeProps {
   score: number;
@@ -18,19 +17,13 @@ export function TrustGauge({ score }: TrustGaugeProps) {
           {score.toFixed(2)}
         </span>
       </div>
-      <div className="relative mt-2">
-        <Progress value={score * 100} className="h-2" />
-        {/* Overlay to force bar color */}
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100">
         <div
-          className={`absolute inset-0 h-2 overflow-hidden rounded-full`}
-        >
-          <div
-            className={`h-full rounded-full ${barClass} transition-all duration-500`}
-            style={{ width: `${score * 100}%` }}
-          />
-        </div>
+          className={`h-full rounded-full ${barClass} transition-all duration-700`}
+          style={{ width: `${score * 100}%` }}
+        />
       </div>
-      <p className="mt-1.5 font-mono text-[10px] text-zinc-500">
+      <p className="mt-1.5 font-mono text-xs text-zinc-500">
         Pass ≥ 0.80 · Review 0.50–0.79 · Fail &lt; 0.50
       </p>
     </div>

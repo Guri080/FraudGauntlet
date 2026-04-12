@@ -1,4 +1,5 @@
 import type { PageDiscrepancy, Flag } from "@/types/api";
+import { AlertTriangle } from "lucide-react";
 
 interface PageDiscrepancyCardProps {
   discrepancy: PageDiscrepancy;
@@ -9,18 +10,20 @@ export function PageDiscrepancyCard({
   discrepancy,
   flags,
 }: PageDiscrepancyCardProps) {
-  // Find the associated flag for this discrepancy
   const associatedFlag = flags.find(
     (f) => f.code === "MULTI_PAGE_INCONSISTENCY",
   );
 
   return (
-    <div className="rounded-lg border border-rose-200 border-l-4 border-l-rose-500 bg-white p-4">
-      <span className="font-mono text-xs text-zinc-500">
-        PAGE {discrepancy.page} · {discrepancy.field}
-      </span>
+    <div className="animate-fade-up rounded-lg border border-rose-200 border-l-4 border-l-rose-500 bg-white p-4">
+      <div className="flex items-center gap-2">
+        <AlertTriangle className="h-3.5 w-3.5 text-rose-500" />
+        <span className="font-mono text-xs text-zinc-500">
+          PAGE {discrepancy.page} · {discrepancy.field}
+        </span>
+      </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <p className="text-[10px] uppercase tracking-wider text-zinc-500">
             Expected (from ID)

@@ -22,6 +22,9 @@ export function FlagDrillDown({ flag, open, onOpenChange }: FlagDrillDownProps) 
 
   if (!flag) return null;
 
+  const borderColor =
+    flag.severity === "HARD_FAIL" ? "border-l-rose-500" : "border-l-amber-400";
+
   const handleCopy = async () => {
     const text = [
       flag.code,
@@ -41,7 +44,7 @@ export function FlagDrillDown({ flag, open, onOpenChange }: FlagDrillDownProps) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className={`max-w-lg border-l-4 ${borderColor}`}>
         <DialogHeader>
           <div className="flex items-center gap-3">
             <span className="font-mono text-xl font-semibold">{flag.code}</span>
@@ -54,7 +57,7 @@ export function FlagDrillDown({ flag, open, onOpenChange }: FlagDrillDownProps) 
           <DialogTitle className="sr-only">{flag.code} details</DialogTitle>
         </DialogHeader>
 
-        <div className="mt-4 space-y-4">
+        <div className="animate-fade-up mt-4 space-y-4">
           {flag.rule?.authority && (
             <div>
               <h4 className="text-xs uppercase tracking-wider text-zinc-500">
@@ -102,17 +105,19 @@ export function FlagDrillDown({ flag, open, onOpenChange }: FlagDrillDownProps) 
           )}
         </div>
 
-        <button
-          onClick={handleCopy}
-          className="mt-6 flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50"
-        >
-          {copied ? (
-            <Check className="h-4 w-4 text-emerald-600" />
-          ) : (
-            <Copy className="h-4 w-4" />
-          )}
-          {copied ? "Copied" : "Cite in notary journal"}
-        </button>
+        <div className="mt-6 border-t border-zinc-100 pt-4">
+          <button
+            onClick={handleCopy}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50"
+          >
+            {copied ? (
+              <Check className="h-4 w-4 text-emerald-600" />
+            ) : (
+              <Copy className="h-4 w-4" />
+            )}
+            {copied ? "Copied to clipboard" : "Cite in notary journal"}
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   );
