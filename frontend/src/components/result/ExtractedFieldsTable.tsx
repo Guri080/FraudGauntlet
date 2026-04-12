@@ -53,16 +53,16 @@ const fieldGroups: {
     fields: [
       { key: "first_name", barcodeKey: "first_name", label: "FIRST NAME" },
       { key: "last_name", barcodeKey: "last_name", label: "LAST NAME" },
-      { key: "middle_name", label: "MIDDLE NAME" },
+      { key: "middle_name", barcodeKey: "middle_name", label: "MIDDLE NAME" },
     ],
   },
   {
     label: "Document",
     fields: [
       { key: "id_number", barcodeKey: "id_number", label: "ID NUMBER", redact: true },
-      { key: "license_class", label: "LICENSE CLASS" },
+      { key: "license_class", barcodeKey: "license_class", label: "LICENSE CLASS" },
       { key: "issuing_state", barcodeKey: "issuing_state", label: "ISSUING STATE" },
-      { key: "issue_date", label: "ISSUE DATE" },
+      { key: "issue_date", barcodeKey: "issue_date", label: "ISSUE DATE" },
       { key: "expiration", barcodeKey: "expiration", label: "EXPIRATION" },
     ],
   },
@@ -70,7 +70,7 @@ const fieldGroups: {
     label: "Other",
     fields: [
       { key: "dob", barcodeKey: "dob", label: "DATE OF BIRTH" },
-      { key: "address", label: "ADDRESS" },
+      { key: "address", barcodeKey: "address", label: "ADDRESS" },
     ],
   },
 ];

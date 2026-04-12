@@ -8,6 +8,7 @@ import { CheckCardGrid } from "./CheckCardGrid";
 import { CrossDocPanel } from "./CrossDocPanel";
 import { ExtractedFieldsTable } from "./ExtractedFieldsTable";
 import { FlagList } from "./FlagList";
+import { RetakeBanner } from "./RetakeBanner";
 
 interface ResultDashboardProps {
   verification: VerificationResult;
@@ -21,6 +22,9 @@ export function ResultDashboard({ verification }: ResultDashboardProps) {
   return (
     <div className="mx-auto max-w-5xl px-6 py-12 print:px-0 print:py-0">
       <VerdictHeader result={verification} />
+      {verification.retake_required && verification.retake_required.length > 0 && (
+        <RetakeBanner hints={verification.retake_required} />
+      )}
       <CheckCardGrid checks={verification.checks} />
 
       {verification.checks.cross_doc && (

@@ -16,23 +16,79 @@ export class ApiError extends Error {
   }
 }
 
+type JobStart = { job_id: string; status: string };
+
+type JobStatus =
+  | { job_id: string; status: "pending" }
+  | { job_id: string; status: "done"; result: VerificationResult }
+  | {
+      job_id: string;
+      status: "error";
+      error: { status: number; code: string; detail: string };
+    };
+
+// Poll cadence: vision calls can take 30–60s, so polling too often just
+// burns requests. Start at 1s and back off gently up to 3s.
+const POLL_INITIAL_MS = 1000;
+const POLL_MAX_MS = 3000;
+// Hard ceiling so a wedged job doesn't leave the UI spinning forever.
+const POLL_TIMEOUT_MS = 5 * 60 * 1000;
+
+async function throwApiError(res: Response): Promise<never> {
+  let problem: Record<string, unknown> = {};
+  try {
+    problem = await res.json();
+  } catch {
+    /* empty */
+  }
+  throw new ApiError(res.status, problem);
+}
+
 export async function verifyUpload(
   formData: FormData,
+  opts?: { signal?: AbortSignal },
 ): Promise<VerificationResult> {
-  const res = await fetch(`${BASE}/verify`, {
+  // Start the job.
+  const startRes = await fetch(`${BASE}/verify/async`, {
     method: "POST",
     body: formData,
+    signal: opts?.signal,
   });
-  if (!res.ok) {
-    let problem: Record<string, unknown> = {};
-    try {
-      problem = await res.json();
-    } catch {
-      /* empty */
+  if (!startRes.ok) await throwApiError(startRes);
+  const { job_id } = (await startRes.json()) as JobStart;
+
+  // Poll until done / error / timeout.
+  const started = Date.now();
+  let delay = POLL_INITIAL_MS;
+
+  while (true) {
+    if (Date.now() - started > POLL_TIMEOUT_MS) {
+      throw new ApiError(504, {
+        detail: "Verification timed out — please try again.",
+      });
     }
-    throw new ApiError(res.status, problem);
+
+    await new Promise((r) => setTimeout(r, delay));
+    delay = Math.min(Math.round(delay * 1.3), POLL_MAX_MS);
+
+    const pollRes = await fetch(`${BASE}/verify/jobs/${job_id}`, {
+      signal: opts?.signal,
+    });
+    if (!pollRes.ok) {
+      // 404 means the job was swept (TTL) or never existed — treat as fatal.
+      await throwApiError(pollRes);
+    }
+    const body = (await pollRes.json()) as JobStatus;
+
+    if (body.status === "done") return body.result;
+    if (body.status === "error") {
+      throw new ApiError(body.error.status, {
+        detail: body.error.detail,
+        code: body.error.code,
+      });
+    }
+    // else pending — loop.
   }
-  return res.json() as Promise<VerificationResult>;
 }
 
 export async function checkHealth(): Promise<{

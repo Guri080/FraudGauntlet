@@ -46,9 +46,13 @@ export interface BarcodeResult {
   decoded: boolean;
   first_name?: string | null;
   last_name?: string | null;
+  middle_name?: string | null;
   dob?: string | null;
   id_number?: string | null;
   expiration?: string | null;
+  issue_date?: string | null;
+  license_class?: string | null;
+  address?: string | null;
   issuing_state?: string | null;
   flags?: Array<Flag>;
 }
@@ -136,6 +140,14 @@ export interface Checks {
   compliance: ComplianceResult;
 }
 
+/** Structured ask: "please have the user retake this specific file". */
+export interface RetakeHint {
+  field: "selfie" | "id_front" | "id_back" | "secondary_doc";
+  code: string;
+  message: string;
+  hint: string;
+}
+
 /** The master response for `POST /verify`. Locked per PMD §4.2. */
 export interface VerificationResult {
   request_id: string;
@@ -144,4 +156,5 @@ export interface VerificationResult {
   trust_score: number;
   reasons?: Array<string>;
   checks: Checks;
+  retake_required?: Array<RetakeHint>;
 }
