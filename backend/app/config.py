@@ -39,11 +39,14 @@ class Settings(BaseSettings):
 
     scoring_weights_path: str = "./app/scoring_weights.json"
 
-    # Verification storage (SQLite).
-    # `database_url` accepts a plain file path (e.g. `./dev.db`) or
-    # SQLAlchemy-style URL like `sqlite+aiosqlite:///./dev.db`; the scheme
-    # is stripped before passing to aiosqlite.
-    database_url: str = "sqlite+aiosqlite:///./dev.db"
+    # Verification storage (Supabase / Postgres).
+    # Accepts a libpq URL (`postgresql://user:pw@host:5432/db`) or a
+    # SQLAlchemy-style `postgresql+asyncpg://...` — the `+asyncpg` suffix is
+    # stripped before being passed to asyncpg. Use the Supabase *direct*
+    # connection (port 5432) for long-lived Uvicorn workers; use the
+    # *pooled* connection (port 6543, pgBouncer transaction mode) for
+    # serverless-style deployments.
+    database_url: str = ""
     store_verifications: bool = True
     store_media: bool = True
     redact_stored_pii: bool = True

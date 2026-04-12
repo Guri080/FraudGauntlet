@@ -1,14 +1,22 @@
-"""Unit tests for app/db/store.py against an in-memory SQLite."""
+"""Unit tests for app/db/store.py against a real Postgres.
+
+Requires the env var ``TEST_DATABASE_URL`` to point at a Postgres instance
+(Supabase project or local Docker ``postgres:16``). Without it, this module
+is skipped — the persistence layer is Postgres-only now that SQLite is gone.
+"""
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-import aiosqlite
+import asyncpg
+import pytest
 import pytest_asyncio
 
+from app.db.session import close as db_close
 from app.db.session import connect
 from app.db.store import (
     delete_expired,
@@ -18,7 +26,13 @@ from app.db.store import (
     list_recent,
     save_verification,
 )
-from app.schemas import (
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("TEST_DATABASE_URL"),
+    reason="TEST_DATABASE_URL not set — skipping Postgres-backed store tests",
+)
+
+from app.schemas import (  # noqa: E402
     AuthenticityScore,
     BarcodeResult,
     Checks,
@@ -74,15 +88,19 @@ def _result() -> VerificationResult:
 
 
 @pytest_asyncio.fixture
-async def db() -> AsyncIterator[aiosqlite.Connection]:
-    conn = await connect(":memory:")
+async def db() -> AsyncIterator[asyncpg.Pool]:
+    url = os.environ["TEST_DATABASE_URL"]
+    pool = await connect(url)
     try:
-        yield conn
+        # Ensure isolation — start each test with an empty table.
+        async with pool.acquire() as conn:
+            await conn.execute("TRUNCATE TABLE verifications")
+        yield pool
     finally:
-        await conn.close()
+        await db_close(pool)
 
 
-async def test_save_and_get_roundtrip(db: aiosqlite.Connection) -> None:
+async def test_save_and_get_roundtrip(db: asyncpg.Pool) -> None:
     r = _result()
     await save_verification(
         db, result=r, media=None, media_mimes=None, retention_hours=1, redacted=False
@@ -95,7 +113,7 @@ async def test_save_and_get_roundtrip(db: aiosqlite.Connection) -> None:
     assert stored.redacted is False
 
 
-async def test_media_roundtrip(db: aiosqlite.Connection) -> None:
+async def test_media_roundtrip(db: asyncpg.Pool) -> None:
     r = _result()
     await save_verification(
         db,
@@ -115,7 +133,7 @@ async def test_media_roundtrip(db: aiosqlite.Connection) -> None:
     assert await get_media(db, r.request_id, "bogus") is None
 
 
-async def test_list_recent_ordered(db: aiosqlite.Connection) -> None:
+async def test_list_recent_ordered(db: asyncpg.Pool) -> None:
     now = datetime.now(UTC)
     for i in range(3):
         r = _result()
@@ -134,7 +152,7 @@ async def test_list_recent_ordered(db: aiosqlite.Connection) -> None:
     assert rows[0].created_at >= rows[1].created_at >= rows[2].created_at
 
 
-async def test_delete_expired(db: aiosqlite.Connection) -> None:
+async def test_delete_expired(db: asyncpg.Pool) -> None:
     now = datetime.now(UTC)
     # Save one row that's already expired (retention=1h, created 2h ago).
     r_old = _result()
@@ -159,7 +177,7 @@ async def test_delete_expired(db: aiosqlite.Connection) -> None:
     assert await get_verification(db, r_new.request_id) is not None
 
 
-async def test_delete_by_id(db: aiosqlite.Connection) -> None:
+async def test_delete_by_id(db: asyncpg.Pool) -> None:
     r = _result()
     await save_verification(
         db, result=r, media=None, media_mimes=None, retention_hours=1, redacted=False
@@ -170,7 +188,7 @@ async def test_delete_by_id(db: aiosqlite.Connection) -> None:
     assert await delete_verification(db, r.request_id) is False
 
 
-async def test_save_is_upsert(db: aiosqlite.Connection) -> None:
+async def test_save_is_upsert(db: asyncpg.Pool) -> None:
     """Re-saving the same request_id overwrites, not duplicates."""
     r = _result()
     await save_verification(

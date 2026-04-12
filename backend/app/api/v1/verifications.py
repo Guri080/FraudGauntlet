@@ -53,7 +53,7 @@ async def list_verifications(
     limit: int = Query(default=20, ge=1, le=100),
 ) -> VerificationListResponse:
     db = _require_db(request)
-    rows = await list_recent(db, limit=limit)  # type: ignore[arg-type]
+    rows = await list_recent(db, limit=limit)
     items = [VerificationSummaryResponse(**summary_to_dict(r)) for r in rows]
     return VerificationListResponse(items=items, count=len(items))
 
@@ -61,7 +61,7 @@ async def list_verifications(
 @router.get("/verifications/{request_id}", response_model=VerificationResult)
 async def get_one(request: Request, request_id: UUID) -> VerificationResult:
     db = _require_db(request)
-    stored = await get_verification(db, request_id)  # type: ignore[arg-type]
+    stored = await get_verification(db, request_id)
     if stored is None:
         raise HTTPException(status_code=404, detail="verification not found or expired")
     return stored.result
@@ -75,7 +75,7 @@ async def get_media_for(request: Request, request_id: UUID, field: str) -> Respo
             status_code=400,
             detail=f"field must be one of {list(media_fields())}",
         )
-    record = await get_media(db, request_id, field)  # type: ignore[arg-type]
+    record = await get_media(db, request_id, field)
     if record is None:
         raise HTTPException(
             status_code=404, detail="media not stored (STORE_MEDIA=false?) or expired"
@@ -87,7 +87,7 @@ async def get_media_for(request: Request, request_id: UUID, field: str) -> Respo
 @router.delete("/verifications/{request_id}", status_code=204)
 async def delete_one(request: Request, request_id: UUID) -> Response:
     db = _require_db(request)
-    deleted = await delete_verification(db, request_id)  # type: ignore[arg-type]
+    deleted = await delete_verification(db, request_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="verification not found")
     return Response(status_code=204)

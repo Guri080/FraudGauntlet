@@ -35,7 +35,7 @@ The project is split into three independent services that talk to each other ove
 
 **Purpose.** The single HTTP API that the frontend talks to. It accepts uploads, coordinates work, applies deterministic business and compliance rules, shapes the final response, and persists whatever needs to be persisted.
 
-**Stack.** Python 3.11, FastAPI, Pydantic v2, SQLModel/SQLite, httpx, structlog.
+**Stack.** Python 3.11, FastAPI, Pydantic v2, asyncpg (Supabase / Postgres), httpx, structlog.
 
 **Responsibilities.**
 - Expose the public REST API (`/api/v1/extract/id`, `/verify/id`, `/verify/cross-doc`, `/compliance/check`, `/health`).
@@ -89,6 +89,8 @@ The backend reaches vision through one file: `backend/app/services/vision_client
 | `VISION_BASE_URL` | backend `.env` | Where the backend finds vision (e.g. `http://localhost:9000`) |
 | `USE_MOCK_VISION` | backend `.env` | If `true`, backend serves fixture responses instead of calling vision |
 | `CORS_ORIGINS` | backend `.env` | Allowed frontend origins |
+| `DATABASE_URL` | backend `.env` | Supabase / Postgres URL (direct `:5432` for Uvicorn, pooled `:6543` for serverless) |
+| `STORE_VERIFICATIONS` / `STORE_MEDIA` / `REDACT_STORED_PII` | backend `.env` | Persistence toggles (see `backend/.env.example`) |
 
 Changing a URL is the only thing that differs between running all three on one laptop, running them on one VM, and running them on three separate hosts.
 
@@ -96,18 +98,33 @@ Changing a URL is the only thing that differs between running all three on one l
 
 ## Running it end-to-end (local)
 
+### 1. Provision the Supabase database (once)
+
+The backend persists every `/verify` result (and, if `STORE_MEDIA=true`, the raw uploaded images as `BYTEA`) to a Postgres database.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Project → **Connect** → copy the connection string:
+   - **Direct** (port `5432`) — use this for long-lived Uvicorn workers (the default local dev setup).
+   - **Pooled** (port `6543`, pgBouncer transaction mode) — use this for serverless-style deployments.
+3. Paste it into `backend/.env` as `DATABASE_URL` (see `backend/.env.example`). The `verifications` table + indexes are created on first boot — no migrations to run.
+
+Prefer not to use Supabase? Any Postgres 14+ works. Locally: `docker run -p 5432:5432 -e POSTGRES_PASSWORD=pw postgres:16` and point `DATABASE_URL` at `postgresql://postgres:pw@localhost:5432/postgres`.
+
+### 2. Start the three services
+
 Three terminals:
 
 ```bash
-# 1. Vision (models + OCR + LLM)
+# 1. Vision (models + OCR + LLM + PDF417 barcode)
 cd vision
 uv sync
-uvicorn app.main:app --reload --port 9000
+uv run uvicorn app.main:app --reload --port 9000
 
-# 2. Backend (API + rules)
+# 2. Backend (API + rules + Supabase persistence)
 cd backend
-uv sync
-uvicorn app.main:app --reload --port 8000
+uv sync --extra dev
+cp .env.example .env          # then paste your Supabase DATABASE_URL
+uv run uvicorn app.main:app --reload --port 8000
 
 # 3. Frontend (UI)
 cd frontend
@@ -115,9 +132,11 @@ npm install
 npm run dev
 ```
 
-Then open the frontend at `http://localhost:3000`. Requests will flow frontend → backend → vision.
+Then open the frontend at `http://localhost:3000`. Requests will flow frontend → backend → vision, and each verification will land as one row in your Supabase `verifications` table (inspect via Supabase's Table Editor).
 
 To run without the vision service, set `USE_MOCK_VISION=true` in `backend/.env` and skip step 1.
+
+To run without persistence at all, set `STORE_VERIFICATIONS=false` — the `/verifications/*` replay endpoints will return `503`, but `/verify` still works.
 
 ---
 

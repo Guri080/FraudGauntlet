@@ -1,11 +1,23 @@
-"""End-to-end tests for the verification replay API."""
+"""End-to-end tests for the verification replay API.
+
+Requires ``TEST_DATABASE_URL`` (Postgres). Without it, persistence is
+disabled at the FastAPI lifespan layer (see ``tests/conftest.py``) and
+these replay-oriented tests are skipped.
+"""
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from uuid import uuid4
 
+import pytest
 from httpx import AsyncClient
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("TEST_DATABASE_URL"),
+    reason="TEST_DATABASE_URL not set — skipping Postgres-backed replay tests",
+)
 
 FraudFixture = Callable[[str], tuple[bytes, bytes, bytes]]
 

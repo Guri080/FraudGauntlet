@@ -1,15 +1,12 @@
-"""SQLite connection management + schema init.
+"""Postgres (Supabase) connection pool + schema init.
 
-Single aiosqlite connection per-process, owned by the FastAPI lifespan.
+A single `asyncpg.Pool` per process, owned by the FastAPI lifespan.
 Schema is idempotent (`CREATE TABLE IF NOT EXISTS`) so restarts are safe.
 """
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
-import aiosqlite
+import asyncpg
 
 from app.core.logging import get_logger
 
@@ -17,18 +14,18 @@ logger = get_logger(__name__)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS verifications (
-    request_id TEXT PRIMARY KEY,
-    created_at TEXT NOT NULL,
-    expires_at TEXT NOT NULL,
-    verdict TEXT NOT NULL,
-    trust_score REAL NOT NULL,
-    result_json TEXT NOT NULL,
-    redacted INTEGER NOT NULL DEFAULT 0,
-    selfie_blob BLOB,
-    id_front_blob BLOB,
-    id_back_blob BLOB,
-    secondary_doc_blob BLOB,
-    media_mimes TEXT
+    request_id          UUID PRIMARY KEY,
+    created_at          TIMESTAMPTZ NOT NULL,
+    expires_at          TIMESTAMPTZ NOT NULL,
+    verdict             TEXT NOT NULL,
+    trust_score         DOUBLE PRECISION NOT NULL,
+    result_json         JSONB NOT NULL,
+    redacted            BOOLEAN NOT NULL DEFAULT FALSE,
+    selfie_blob         BYTEA,
+    id_front_blob       BYTEA,
+    id_back_blob        BYTEA,
+    secondary_doc_blob  BYTEA,
+    media_mimes         JSONB
 );
 
 CREATE INDEX IF NOT EXISTS ix_verifications_expires
@@ -38,29 +35,42 @@ CREATE INDEX IF NOT EXISTS ix_verifications_created
     ON verifications(created_at DESC);
 """
 
-_SCHEME_RE = re.compile(r"^[a-zA-Z0-9_+]+:///?")
 
+def _normalize_dsn(url: str) -> str:
+    """Translate SQLAlchemy-style prefixes into plain libpq URLs.
 
-def resolve_sqlite_path(url_or_path: str) -> str:
-    """Turn a SQLAlchemy-style `sqlite+aiosqlite:///./dev.db` into a file path.
-
-    Also accepts plain paths like `./dev.db` or `/tmp/x.db`.
+    asyncpg understands `postgresql://` and `postgres://`. Strip the
+    `+asyncpg` driver hint if present so either style works in `.env`.
     """
-    if url_or_path.startswith(":memory:"):
-        return ":memory:"
-    stripped = _SCHEME_RE.sub("", url_or_path)
-    # After scheme strip we may have `./dev.db`, `/tmp/x.db`, or `dev.db`.
-    return stripped or url_or_path
+    if url.startswith("postgresql+asyncpg://"):
+        return "postgresql://" + url[len("postgresql+asyncpg://") :]
+    if url.startswith("postgres+asyncpg://"):
+        return "postgresql://" + url[len("postgres+asyncpg://") :]
+    return url
 
 
-async def connect(url_or_path: str) -> aiosqlite.Connection:
-    """Open an aiosqlite connection and ensure the schema is in place."""
-    path = resolve_sqlite_path(url_or_path)
-    if path != ":memory:":
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-    conn = await aiosqlite.connect(path)
-    conn.row_factory = aiosqlite.Row
-    await conn.executescript(_SCHEMA)
-    await conn.commit()
-    logger.info("db_ready", path=path)
-    return conn
+async def connect(url: str) -> asyncpg.Pool:
+    """Open an asyncpg pool against Postgres/Supabase and apply the schema."""
+    if not url:
+        raise RuntimeError(
+            "DATABASE_URL is empty. Set it to a Supabase/Postgres connection "
+            "string, e.g. postgresql://postgres:<pw>@db.<project>.supabase.co:5432/postgres"
+        )
+    dsn = _normalize_dsn(url)
+    pool = await asyncpg.create_pool(
+        dsn=dsn,
+        min_size=1,
+        max_size=10,
+        command_timeout=15.0,
+    )
+    if pool is None:  # pragma: no cover — asyncpg returns a Pool or raises
+        raise RuntimeError("asyncpg.create_pool returned None")
+    async with pool.acquire() as conn:
+        await conn.execute(_SCHEMA)
+    logger.info("db_ready", driver="asyncpg")
+    return pool
+
+
+async def close(pool: asyncpg.Pool) -> None:
+    """Close the pool on shutdown."""
+    await pool.close()

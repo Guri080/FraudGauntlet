@@ -5,10 +5,15 @@ from __future__ import annotations
 import io
 import os
 
-# Force an in-memory DB for tests BEFORE importing the app. Each test's
-# `async_client` enters a fresh LifespanManager, which opens a new :memory:
-# connection — giving us free test isolation.
-os.environ.setdefault("DATABASE_URL", ":memory:")
+# Storage: set TEST_DATABASE_URL to a real Postgres (Supabase or local Docker)
+# to exercise the persistence layer in tests. If unset, we disable persistence
+# so the orchestrator / scoring / rule-engine tests still run without a DB.
+_test_db_url = os.environ.get("TEST_DATABASE_URL")
+if _test_db_url:
+    os.environ.setdefault("DATABASE_URL", _test_db_url)
+    os.environ.setdefault("STORE_VERIFICATIONS", "true")
+else:
+    os.environ.setdefault("STORE_VERIFICATIONS", "false")
 
 from collections.abc import AsyncIterator, Callable  # noqa: E402
 
