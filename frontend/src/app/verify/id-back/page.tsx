@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCapture } from "@/components/capture/CaptureProvider";
+import { useWizardFooter } from "@/components/capture/CaptureWizard";
 import { CaptureModeTabs } from "@/components/capture/CaptureModeTabs";
 
 export default function IdBackPage() {
@@ -10,37 +11,34 @@ export default function IdBackPage() {
 
   const handleCapture = (file: File) => {
     dispatch({ type: "SET_ID_BACK", file });
-    router.push("/verify/selfie");
   };
+
+  useWizardFooter({
+    label: "Continue",
+    onClick: () => setTimeout(() => router.push("/verify/selfie"), 0),
+    disabled: !state.idBack,
+  });
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-zinc-900">
+      <h2 className="text-lg font-semibold text-zinc-900">
         Capture the back of your ID
-      </h1>
-      <p className="mt-2 text-sm text-zinc-500">
+      </h2>
+      <p className="mt-1 text-sm text-zinc-500">
         The barcode on the back is how we cross-check the data on the front.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-5">
         <CaptureModeTabs
           onCapture={handleCapture}
           accept="image/*"
           facingMode="environment"
           currentFile={state.idBack}
+          guideShape="rectangle"
+          guideCopy="Position the back of your ID — barcode must be visible"
+          defaultMode={state.idFront ? "webcam" : "file"}
         />
       </div>
-
-      {state.idBack && (
-        <div className="mt-6 flex justify-end">
-          <button
-            onClick={() => router.push("/verify/selfie")}
-            className="rounded-lg bg-emerald-600 px-6 py-3 font-medium text-white transition hover:bg-emerald-700"
-          >
-            Continue
-          </button>
-        </div>
-      )}
     </div>
   );
 }

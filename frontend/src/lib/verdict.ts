@@ -52,3 +52,27 @@ export function trustScoreBarClass(score: number): string {
       return "bg-rose-500";
   }
 }
+
+export function formatDaysToExpiration(
+  days: number | null | undefined,
+): string {
+  if (days == null) return "Expiration unknown";
+
+  if (days >= 0) {
+    if (days >= 365) {
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + days);
+      return `Valid until ${futureDate.toLocaleDateString("en-US", { month: "short", year: "numeric" })}`;
+    }
+    if (days >= 30) {
+      return `Valid for ~${Math.round(days / 30)} months`;
+    }
+    return `Expires in ${days} days`;
+  }
+
+  const absDays = Math.abs(days);
+  if (absDays >= 30) {
+    return `Expired ~${Math.round(absDays / 30)} months ago`;
+  }
+  return `Expired ${absDays} days ago`;
+}

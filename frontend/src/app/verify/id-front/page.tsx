@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCapture } from "@/components/capture/CaptureProvider";
+import { useWizardFooter } from "@/components/capture/CaptureWizard";
 import { CaptureModeTabs } from "@/components/capture/CaptureModeTabs";
 
 export default function IdFrontPage() {
@@ -10,37 +11,33 @@ export default function IdFrontPage() {
 
   const handleCapture = (file: File) => {
     dispatch({ type: "SET_ID_FRONT", file });
-    router.push("/verify/id-back");
   };
+
+  useWizardFooter({
+    label: "Continue",
+    onClick: () => setTimeout(() => router.push("/verify/id-back"), 0),
+    disabled: !state.idFront,
+  });
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-zinc-900">
+      <h2 className="text-lg font-semibold text-zinc-900">
         Capture the front of your ID
-      </h1>
-      <p className="mt-2 text-sm text-zinc-500">
+      </h2>
+      <p className="mt-1 text-sm text-zinc-500">
         Make sure all text and the photo are clearly visible.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-5">
         <CaptureModeTabs
           onCapture={handleCapture}
           accept="image/*"
           facingMode="environment"
           currentFile={state.idFront}
+          guideShape="rectangle"
+          guideCopy="Position the front of your ID within the frame"
         />
       </div>
-
-      {state.idFront && (
-        <div className="mt-6 flex justify-end">
-          <button
-            onClick={() => router.push("/verify/id-back")}
-            className="rounded-lg bg-emerald-600 px-6 py-3 font-medium text-white transition hover:bg-emerald-700"
-          >
-            Continue
-          </button>
-        </div>
-      )}
     </div>
   );
 }
