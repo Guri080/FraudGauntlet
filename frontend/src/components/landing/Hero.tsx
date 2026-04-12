@@ -3,7 +3,7 @@ import { HeroResultCard } from "./HeroResultCard";
 
 export function Hero() {
   return (
-    <section className="bg-white pb-24 pt-28">
+    <section className="bg-white pb-16 pt-12 lg:pb-20 lg:pt-16">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:px-8 lg:grid-cols-2">
         {/* Left column */}
         <div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 
 export const InfiniteMovingCards = ({
@@ -21,56 +21,52 @@ export const InfiniteMovingCards = ({
   pauseOnHover?: boolean;
   className?: string;
 }) => {
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const scrollerRef = React.useRef<HTMLUListElement>(null);
-  const initialized = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLUListElement>(null);
+  const [started, setStarted] = useState(false);
 
-  // Ref callback runs once after mount — clones items and starts animation
-  const initRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      if (!node || initialized.current) return;
-      initialized.current = true;
-      containerRef.current = node;
+  useEffect(() => {
+    const container = containerRef.current;
+    const scroller = scrollerRef.current;
+    if (!container || !scroller || started) return;
 
-      const scroller = scrollerRef.current;
-      if (!scroller) return;
+    // Clone items for seamless loop
+    Array.from(scroller.children).forEach((child) => {
+      scroller.appendChild(child.cloneNode(true));
+    });
 
-      Array.from(scroller.children).forEach((child) => {
-        scroller.appendChild(child.cloneNode(true));
-      });
+    // Set CSS custom properties
+    container.style.setProperty(
+      "--animation-direction",
+      direction === "left" ? "forwards" : "reverse",
+    );
+    const dur = speed === "fast" ? "20s" : speed === "normal" ? "40s" : "80s";
+    container.style.setProperty("--animation-duration", dur);
 
-      node.style.setProperty(
-        "--animation-direction",
-        direction === "left" ? "forwards" : "reverse",
-      );
-      const dur = speed === "fast" ? "20s" : speed === "normal" ? "40s" : "80s";
-      node.style.setProperty("--animation-duration", dur);
-
-      // Force a re-render by toggling the data attribute
-      scroller.setAttribute("data-animated", "true");
-    },
-    [direction, speed],
-  );
+    setStarted(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div
-      ref={initRef}
+      ref={containerRef}
       className={cn(
-        "scroller relative z-20 mx-auto max-w-7xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_20%,white_80%,transparent)]",
+        "scroller relative z-20 mx-auto overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_20%,white_80%,transparent)]",
         className,
       )}
     >
       <ul
         ref={scrollerRef}
         className={cn(
-          "flex w-max min-w-full shrink-0 flex-nowrap gap-4 py-4 [&[data-animated=true]]:animate-scroll",
+          "flex w-max min-w-full shrink-0 flex-nowrap gap-4 py-4",
+          started && "animate-scroll",
           pauseOnHover && "hover:[animation-play-state:paused]",
         )}
       >
-        {items.map((item) => (
+        {items.map((item, idx) => (
           <li
-            className="relative w-[350px] max-w-full shrink-0 rounded-xl border border-zinc-200 bg-white px-6 py-5 md:w-[400px]"
-            key={item.name}
+            className="relative w-[380px] max-w-full shrink-0 rounded-xl border border-zinc-200 bg-white px-6 py-5"
+            key={`${item.name}-${idx}`}
           >
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-3.5 w-3.5 text-zinc-400" />
