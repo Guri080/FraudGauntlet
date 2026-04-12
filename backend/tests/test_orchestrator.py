@@ -147,6 +147,84 @@ async def test_verify_missing_required_file(async_client: AsyncClient) -> None:
 
 
 # ---------------------------------------------------------------------------
+# retake_required: when vision reports a photo-quality issue (e.g. the
+# back-of-ID barcode is unreadable), orchestrator surfaces a structured
+# RetakeHint at the top of VerificationResult so the frontend can prompt
+# the user to retake that specific file.
+# ---------------------------------------------------------------------------
+
+
+async def test_retake_required_empty_when_everything_decodes(
+    async_client: AsyncClient, pillow_image_fixture: FraudFixture
+) -> None:
+    selfie, id_front, id_back = pillow_image_fixture("clean_pass")
+    resp = await async_client.post(
+        "/api/v1/verify",
+        files={
+            "selfie": ("selfie.jpg", selfie, "image/jpeg"),
+            "id_front": ("clean_pass_front.jpg", id_front, "image/jpeg"),
+            "id_back": ("clean_pass_back.jpg", id_back, "image/jpeg"),
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.json()["retake_required"] == []
+
+
+async def test_retake_required_populated_when_barcode_undecodable(
+    tmp_path: Path,
+) -> None:
+    """End-to-end: vision returns BARCODE_UNDECODABLE → orchestrator emits a
+    RetakeHint targeting `id_back` with an actionable user message."""
+    from app.rules import attach_rule
+
+    extracted = ExtractedId(first_name="JANE", last_name="DOE")
+    barcode = BarcodeResult(decoded=False, flags=[attach_rule("BARCODE_UNDECODABLE")])
+    vision = _StubVisionClient(extracted=extracted, barcode=barcode)
+    selfie, id_front, id_back = _stub_paths(tmp_path)
+
+    result = await run_verification(
+        selfie=selfie,
+        id_front=id_front,
+        id_back=id_back,
+        secondary_doc=None,
+        context=ComplianceContext(),
+        vision=vision,
+    )
+
+    assert len(result.retake_required) == 1
+    hint = result.retake_required[0]
+    assert hint.field == "id_back"
+    assert hint.code == "BARCODE_UNDECODABLE"
+    assert hint.message  # non-empty user-facing text
+    assert "retake" in hint.hint.lower() or "photo" in hint.hint.lower()
+
+
+async def test_retake_required_deduplicated_by_field(tmp_path: Path) -> None:
+    """If the same retake-worthy flag shows up multiple times, frontend sees
+    one hint per field, not duplicates."""
+    from app.rules import attach_rule
+
+    extracted = ExtractedId(first_name="JANE", last_name="DOE")
+    # Two BARCODE_UNDECODABLE flags should still produce exactly one hint.
+    barcode = BarcodeResult(
+        decoded=False,
+        flags=[attach_rule("BARCODE_UNDECODABLE"), attach_rule("BARCODE_UNDECODABLE")],
+    )
+    vision = _StubVisionClient(extracted=extracted, barcode=barcode)
+    selfie, id_front, id_back = _stub_paths(tmp_path)
+
+    result = await run_verification(
+        selfie=selfie,
+        id_front=id_front,
+        id_back=id_back,
+        secondary_doc=None,
+        context=ComplianceContext(),
+        vision=vision,
+    )
+    assert len(result.retake_required) == 1
+
+
+# ---------------------------------------------------------------------------
 # BARCODE_DESYNC: expanded-field coverage. Drives run_verification directly
 # with a stub VisionClient so each test controls exactly which fields differ.
 # ---------------------------------------------------------------------------

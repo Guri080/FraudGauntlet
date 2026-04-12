@@ -109,6 +109,7 @@ def _ordered_models() -> list[type]:
         schemas.ComplianceContext,
         schemas.ComplianceResult,
         schemas.Checks,
+        schemas.RetakeHint,
         schemas.VerificationResult,
     ]
 

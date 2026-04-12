@@ -13,7 +13,7 @@ from app.schemas.id_doc import (
     IdVerificationResult,
 )
 from app.schemas.tampering import TamperingResult
-from app.schemas.verification import Checks, VerificationResult
+from app.schemas.verification import Checks, RetakeHint, VerificationResult
 
 __all__ = [
     "AuthenticityScore",
@@ -28,6 +28,7 @@ __all__ = [
     "Flag",
     "IdVerificationResult",
     "PageDiscrepancy",
+    "RetakeHint",
     "RuleCitation",
     "TamperingResult",
     "Verdict",

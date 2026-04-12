@@ -237,6 +237,27 @@ Aggregated per-check breakdown. Feeds `scoring.py`.
 
 ---
 
+## RetakeHint
+
+A structured ask — "please have the user retake this specific upload." Emitted when a pipeline signal indicates the *input image* is unusable (vs. the *person* being rejected). See `VerificationResult.retake_required`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `field` | `"selfie" \| "id_front" \| "id_back" \| "secondary_doc"` | Matches the `POST /verify` form-field names so frontend can map back to its `<input>` |
+| `code` | `string` | Flag code that triggered the hint (e.g. `"BARCODE_UNDECODABLE"`) |
+| `message` | `string` | User-facing explanation of what went wrong |
+| `hint` | `string` | Actionable advice for a better photo |
+
+Currently emitted for:
+
+| Trigger | `field` | Typical cause |
+|---|---|---|
+| `BARCODE_UNDECODABLE` in any check | `id_back` | PDF417 on ID back too blurry / low-contrast / too small in frame |
+
+Added in v0.7.0. Frontend should treat `retake_required.length > 0` as "the verification is incomplete — prompt for new photos before showing a final verdict."
+
+---
+
 ## VerificationResult
 
 **The master response** for `POST /verify`.
@@ -249,6 +270,7 @@ Aggregated per-check breakdown. Feeds `scoring.py`.
 | `trust_score` | `number [0,1]` | weighted composite |
 | `reasons` | `string[]` | flag codes that drove the verdict |
 | `checks` | `Checks` | per-check detail |
+| `retake_required` | `RetakeHint[]` | **added v0.7.0.** Non-empty when at least one input photo was unusable. |
 
 Example response (abbreviated):
 ```json
@@ -258,6 +280,26 @@ Example response (abbreviated):
   "verdict": "FAIL",
   "trust_score": 0.32,
   "reasons": ["EXPIRED", "PHOTO_SWAP_SUSPECTED"],
-  "checks": { /* FaceMatchResult, IdVerificationResult, … */ }
+  "checks": { /* FaceMatchResult, IdVerificationResult, … */ },
+  "retake_required": []
+}
+```
+
+Example when the barcode couldn't be decoded:
+```json
+{
+  "request_id": "…",
+  "verdict": "REVIEW",
+  "trust_score": 0.85,
+  "reasons": ["BARCODE_UNDECODABLE"],
+  "checks": { /* face_match passed, id_verification still populated, etc. */ },
+  "retake_required": [
+    {
+      "field": "id_back",
+      "code": "BARCODE_UNDECODABLE",
+      "message": "The barcode on the back of the ID couldn't be read.",
+      "hint": "Retake the back-of-ID photo: card flat, even lighting, filling most of the frame, no glare across the barcode."
+    }
+  ]
 }
 ```

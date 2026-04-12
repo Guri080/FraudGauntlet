@@ -377,6 +377,20 @@ interface Checks {
 }
 ```
 
+### RetakeHint (v0.7.0)
+
+Populated on `VerificationResult.retake_required` when an input photo is
+unusable. Frontend should check this before showing a final verdict.
+
+```ts
+interface RetakeHint {
+  field: "selfie" | "id_front" | "id_back" | "secondary_doc"
+  code: string                          // e.g. "BARCODE_UNDECODABLE"
+  message: string                       // user-facing: "Barcode couldn't be read."
+  hint: string                          // "Retake the back photo with good lighting…"
+}
+```
+
 ### VerificationResult
 
 ```ts
@@ -387,6 +401,7 @@ interface VerificationResult {
   trust_score: number                   // 0..1
   reasons: string[]                     // flag codes that drove the verdict
   checks: Checks
+  retake_required: RetakeHint[]         // v0.7.0 — non-empty = prompt retake
 }
 ```
 

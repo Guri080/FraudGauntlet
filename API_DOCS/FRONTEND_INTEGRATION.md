@@ -222,6 +222,64 @@ FAIL    → 0.77 to 0.91   (hard flag short-circuits)
 
 ---
 
+## 5b. The retake workflow (v0.7.0)
+
+Sometimes the user's photo is unusable — blurry, shadowed, barcode unreadable, etc. Backend detects this and tells you *exactly* which file to retake, with user-facing copy already written.
+
+### How to handle it
+
+Check `retake_required` on every `POST /verify` response. If non-empty, **do not show the verdict yet** — prompt the user to retake the listed files, then re-POST.
+
+```tsx
+import type { VerificationResult, RetakeHint } from "@/types/api"
+
+function resolveVerification(result: VerificationResult) {
+  if (result.retake_required.length > 0) {
+    // One or more uploads need to be retaken — do NOT treat as final.
+    return { kind: "retake", hints: result.retake_required }
+  }
+  return { kind: "complete", result }
+}
+
+// In your UI:
+const outcome = resolveVerification(result)
+if (outcome.kind === "retake") {
+  // outcome.hints is RetakeHint[], typed.
+  return <RetakePrompt hints={outcome.hints} onDone={() => reSubmit()} />
+}
+// else render the full result as normal
+```
+
+### `RetakeHint` shape
+
+```ts
+interface RetakeHint {
+  field: "selfie" | "id_front" | "id_back" | "secondary_doc"   // which <input>
+  code: string                                                   // e.g. "BARCODE_UNDECODABLE"
+  message: string                                                // user-facing: "The barcode couldn't be read."
+  hint: string                                                   // actionable: "Retake with good lighting…"
+}
+```
+
+The `field` values **match the form field names** on `POST /verify` exactly, so `hint.field === "id_back"` means "highlight the `<input name='id_back'>` in your form."
+
+### Suggested UX pattern
+
+1. Verdict + trust-score + flags are **still meaningful** for the checks that did succeed (face match, compliance, etc.) — render them behind a "partial result" panel if you want to, or hide until retake completes.
+2. Show an **inline retake prompt** per hint — e.g. a card for each `RetakeHint` with the `message` as headline and `hint` as guidance copy.
+3. Per-field "Take new photo" button that scrolls to / focuses the matching `<input>`.
+4. When the user re-submits, POST the full multipart again (all four files). You can reuse the files that weren't flagged for retake — backend doesn't track state between calls.
+5. If the re-submit *still* lands a `retake_required`, the user has a fundamentally problematic image and you should give them a "contact support" option after the 2nd attempt.
+
+### Why not just return an HTTP error?
+
+A 422/400 would block you from showing the rest of the result. The current design lets you:
+- Show partial progress ("your selfie matched successfully")
+- Give targeted feedback ("just the ID back needs a retake")
+- Keep the `request_id` for audit / reproduction (v0.6.0 replay endpoints still work)
+
+---
+
 ## 6. The replay flow (v0.6.0)
 
 Each `POST /verify` writes to SQLite. You can rewind:

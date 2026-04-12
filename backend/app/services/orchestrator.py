@@ -23,6 +23,7 @@ from app.schemas import (
     FaceMatchResult,
     Flag,
     IdVerificationResult,
+    RetakeHint,
     TamperingResult,
     VerificationResult,
 )
@@ -32,6 +33,41 @@ from app.services import cross_doc as cross_doc_service
 from app.services.vision_client import MockVisionClient, VisionClient
 
 logger = get_logger("orchestrator")
+
+
+# Flag-code → retake ask. When one of these codes shows up in the final
+# flags, the orchestrator emits a `RetakeHint` pointing at the specific
+# upload the user needs to take again. This is how backend signals
+# "please retake the ID back" to the frontend without failing the whole
+# verification — partial results (face match, etc.) still come back.
+_FLAG_TO_RETAKE: dict[str, tuple[str, str, str]] = {
+    "BARCODE_UNDECODABLE": (
+        "id_back",
+        "The barcode on the back of the ID couldn't be read.",
+        "Retake the back-of-ID photo: card flat, even lighting, filling most "
+        "of the frame, no glare across the barcode.",
+    ),
+}
+
+
+def _collect_retake_hints(flags: list[Flag]) -> list[RetakeHint]:
+    """Walk all flags in the composed result; emit one RetakeHint per
+    retake-worthy code, deduplicated by `field`."""
+    by_field: dict[str, RetakeHint] = {}
+    for flag in flags:
+        mapping = _FLAG_TO_RETAKE.get(flag.code)
+        if mapping is None:
+            continue
+        field, message, hint = mapping
+        if field in by_field:
+            continue  # first hint per field wins — avoids duplicate UI prompts
+        by_field[field] = RetakeHint(
+            field=field,
+            code=flag.code,
+            message=message,
+            hint=hint,
+        )
+    return list(by_field.values())
 
 
 def _decorate(flag_or_code: Flag | str) -> Flag:
@@ -163,6 +199,19 @@ async def run_verification(
     )
     verdict, trust_score, reasons = score(checks)
 
+    # 6. Detect retake-worthy flags across the whole result (e.g.
+    # BARCODE_UNDECODABLE → ask the user to reshoot the ID back). Structured
+    # so the frontend can pop a targeted retake UI without parsing flag text.
+    all_flags: list[Flag] = [
+        *checks.face_match.flags,
+        *checks.id_verification.flags,
+        *checks.tampering.flags,
+        *checks.compliance.flags,
+    ]
+    if checks.cross_doc is not None:
+        all_flags.extend(checks.cross_doc.flags)
+    retake_required = _collect_retake_hints(all_flags)
+
     result = VerificationResult(
         request_id=uuid4(),
         timestamp=datetime.now(UTC),
@@ -170,8 +219,14 @@ async def run_verification(
         trust_score=trust_score,
         reasons=reasons,
         checks=checks,
+        retake_required=retake_required,
     )
-    log.info("verification_completed", verdict=verdict.value, trust_score=trust_score)
+    log.info(
+        "verification_completed",
+        verdict=verdict.value,
+        trust_score=trust_score,
+        retake_fields=[h.field for h in retake_required],
+    )
     return result
 
 
