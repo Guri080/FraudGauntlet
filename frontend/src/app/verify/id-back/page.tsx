@@ -34,6 +34,8 @@ export default function IdBackPage() {
           accept="image/*"
           facingMode="environment"
           currentFile={state.idBack}
+          guideShape="rectangle"
+          guideCopy="Position the back of your ID — barcode must be visible"
         />
       </div>
     </div>

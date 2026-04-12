@@ -34,6 +34,8 @@ export default function IdFrontPage() {
           accept="image/*"
           facingMode="environment"
           currentFile={state.idFront}
+          guideShape="rectangle"
+          guideCopy="Position the front of your ID within the frame"
         />
       </div>
     </div>

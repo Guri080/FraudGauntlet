@@ -13,6 +13,8 @@ interface CaptureModeTabsProps {
   facingMode?: "user" | "environment";
   aspect?: number;
   currentFile?: File | null;
+  guideShape?: "rectangle" | "oval";
+  guideCopy?: string;
 }
 
 const tabs: { key: Mode; label: string }[] = [
@@ -27,6 +29,8 @@ export function CaptureModeTabs({
   facingMode = "environment",
   aspect = 1.6,
   currentFile,
+  guideShape,
+  guideCopy,
 }: CaptureModeTabsProps) {
   const [active, setActive] = useState<Mode>("file");
 
@@ -60,6 +64,8 @@ export function CaptureModeTabs({
           facingMode={facingMode}
           onCapture={onCapture}
           aspect={aspect}
+          guideShape={guideShape}
+          guideCopy={guideCopy}
         />
       )}
       {active === "phone" && <MobileHandoff />}

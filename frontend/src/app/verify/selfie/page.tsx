@@ -56,6 +56,8 @@ export default function SelfiePage() {
               facingMode="user"
               onCapture={handleCapture}
               aspect={1}
+              guideShape="oval"
+              guideCopy="Center your face in the circle"
             />
             <div className="mt-4 text-center">
               <button
