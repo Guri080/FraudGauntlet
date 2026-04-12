@@ -130,6 +130,21 @@
   }
 }
 
+@media print {
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  nav,
+  .print\\:hidden {
+    display: none !important;
+  }
+  * {
+    break-inside: avoid;
+  }
+}
+
 @keyframes breathe {
   0%,
   100% {
