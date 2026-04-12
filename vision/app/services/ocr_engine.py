@@ -10,10 +10,13 @@ import asyncio
 import json
 import logging
 import os
+import sys
 from pathlib import Path
 
 import easyocr
+import numpy as np
 from anthropic import Anthropic
+from PIL import Image, ImageOps
 
 from app.schemas.ocr import ExtractedId
 
@@ -59,10 +62,19 @@ async def extract_id_text(image_path: Path) -> ExtractedId:
             extracted_texts.append(f"Text: {text} | Confidence: {confidence:.4f}")
 
         ocr_output = "\n".join(extracted_texts)
+        avg_conf = sum(r[2] for r in raw_results) / len(raw_results) if raw_results else 0
         logger.info(
             "EasyOCR extraction complete",
-            extra={"text_items": len(extracted_texts), "total_confidence": sum(r[2] for r in raw_results) / len(raw_results) if raw_results else 0}
+            extra={"text_items": len(extracted_texts), "total_confidence": avg_conf}
         )
+
+        # Dump raw OCR output to stdout so we can see whether the issue is
+        # "OCR read nothing" vs. "Claude mis-structured the text".
+        sys.stdout.write(
+            f"\n[ocr/id] raw_easyocr items={len(extracted_texts)} avg_conf={avg_conf:.3f}\n"
+            f"{ocr_output or '(no text found)'}\n\n"
+        )
+        sys.stdout.flush()
 
         # Step 2: Use Claude Sonnet 4.5 to structure the text
         structured_data = await _structure_with_claude(ocr_output)
@@ -77,10 +89,59 @@ async def extract_id_text(image_path: Path) -> ExtractedId:
         return ExtractedId()
 
 
+# EasyOCR internally computes per-word crops and resizes them; on very
+# large phone photos (4000+px) some crops end up with a zero dimension,
+# triggering `cv2.error: (-215:Assertion failed) !ssize.empty()`.
+# Capping the long edge to 2000px makes every crop well-formed while
+# keeping more than enough resolution for a driver's license.
+_OCR_MAX_EDGE = 2000
+
+
+def _load_image_for_ocr(image_path: str) -> np.ndarray:
+    """Open with PIL, honor EXIF rotation, cap the long edge, return RGB ndarray.
+
+    We hand EasyOCR a numpy array rather than a path because:
+      - We can guarantee the image is RGB (EasyOCR's path loader chokes
+        on some webp/heif-origin JPEGs).
+      - The downscale is a cheap, reliable fix for the sporadic
+        `!ssize.empty()` crash that otherwise kills OCR on big photos.
+    """
+    with Image.open(image_path) as raw:
+        # Apply EXIF rotation (iPhone portrait shots) BEFORE anything else.
+        img = ImageOps.exif_transpose(raw)
+        img = img.convert("RGB")
+    w, h = img.size
+    long_edge = max(w, h)
+    if long_edge > _OCR_MAX_EDGE:
+        scale = _OCR_MAX_EDGE / long_edge
+        img = img.resize(
+            (max(1, int(w * scale)), max(1, int(h * scale))),
+            Image.Resampling.LANCZOS,
+        )
+    return np.array(img)
+
+
 def _run_easyocr(image_path: str) -> list:
     """Run EasyOCR synchronously (called in thread pool)."""
     reader = get_ocr_reader()
-    return reader.readtext(image_path)
+    try:
+        arr = _load_image_for_ocr(image_path)
+        return reader.readtext(arr)
+    except Exception:
+        # Keep the original trace but retry once with a smaller cap — if
+        # the first attempt still tripped `!ssize.empty()` we have a
+        # better shot at 1200px where every internal crop is trivially
+        # non-empty.
+        logger.exception("easyocr_first_pass_failed_retrying_small")
+        with Image.open(image_path) as raw:
+            img = ImageOps.exif_transpose(raw).convert("RGB")
+        w, h = img.size
+        scale = 1200 / max(w, h) if max(w, h) > 1200 else 1.0
+        img = img.resize(
+            (max(1, int(w * scale)), max(1, int(h * scale))),
+            Image.Resampling.LANCZOS,
+        )
+        return reader.readtext(np.array(img))
 
 
 async def _structure_with_claude(ocr_text: str) -> ExtractedId:
@@ -119,10 +180,11 @@ Rules:
 
 JSON:"""
 
-        # Call Claude Sonnet 3.5
+        # Claude Sonnet 4.6 — current Sonnet; `claude-3-5-sonnet-*` aliases
+        # are deprecated on this account and 404 at `/v1/messages`.
         response = await asyncio.to_thread(
             client.messages.create,
-            model="claude-3-5-sonnet-20241022",
+            model="claude-sonnet-4-6",
             max_tokens=1000,
             temperature=0.1,  # Low temperature for consistent extraction
             messages=[{"role": "user", "content": prompt}]

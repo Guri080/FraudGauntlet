@@ -12,11 +12,20 @@ Intentionally internal-only. No CORS. Backend is the sole caller on
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
-from fastapi import FastAPI
+# Load vision/.env BEFORE importing anything that reads os.environ at
+# import time (ocr_engine reads ANTHROPIC_API_KEY at module load).
+# uvicorn doesn't auto-load .env — without this, Claude structuring
+# falls back to regex and you get `NOT` as a first name.
+from dotenv import load_dotenv
 
-from app.api import authenticity, barcode, face_match, health, ocr, tampering
-from app.config import get_settings
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+from fastapi import FastAPI  # noqa: E402
+
+from app.api import authenticity, barcode, face_match, health, ocr, tampering  # noqa: E402
+from app.config import get_settings  # noqa: E402
 
 _settings = get_settings()
 logging.basicConfig(

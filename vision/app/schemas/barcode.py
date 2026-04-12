@@ -23,5 +23,8 @@ class BarcodeResult(BaseModel):
     dob: date | None = None
     id_number: str | None = None
     expiration: date | None = None
+    issue_date: date | None = None
+    license_class: str | None = None
+    address: str | None = None
     issuing_state: str | None = Field(default=None, description="Two-letter state code.")
     flags: list[str] = Field(default_factory=list)

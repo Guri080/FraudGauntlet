@@ -72,6 +72,14 @@ BARCODE_UNDECODABLE:
   description: "PDF417 barcode on the ID back could not be decoded."
   secondary_refs: []
 
+OCR_FRONT_UNREADABLE:
+  severity: HARD_FAIL
+  authority: NIST SP 800-63A
+  section: "§5.2.2 Identity evidence validation"
+  description: "OCR could not extract a name from the ID front, so the front cannot be cross-checked against the PDF417 barcode."
+  secondary_refs:
+    - "AAMVA DL/ID Card Design Standard — Annex D"
+
 FONT_INCONSISTENCY:
   severity: SOFT_WARN
   authority: AAMVA DL/ID Card Design Standard

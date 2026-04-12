@@ -19,6 +19,7 @@ from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.db.session import connect as db_connect
 from app.db.store import delete_expired
+from app.services.jobs import JobStore
 from app.services.vision_client import VisionClient, build_vision_client
 
 _DEMO_DIR = Path(__file__).resolve().parent / "demo"
@@ -47,6 +48,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Build shared clients + DB at startup; close on shutdown."""
     client: VisionClient = build_vision_client(_settings)
     app.state.vision_client = client
+    app.state.job_store = JobStore()
     logger.info("vision_client_ready", mock=_settings.use_mock_vision)
 
     # SQLite store (only if persistence is enabled).

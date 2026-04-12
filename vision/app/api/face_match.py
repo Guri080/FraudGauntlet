@@ -23,6 +23,17 @@ router = APIRouter()
 _ALLOWED_CONTENT_TYPES = frozenset({"image/jpeg", "image/jpg", "image/png", "image/webp"})
 _CHUNK = 64 * 1024
 
+# Mime → suffix. DeepFace reads images via imageio, which dispatches on file
+# suffix; a generic ".img" falls all the way through to the SimpleITK plugin
+# and raises `ImportError: itk could not be found`. Give it a real extension
+# so the normal PIL/JPEG/PNG readers are picked.
+_SUFFIX_BY_CONTENT_TYPE = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+
 
 @router.post("/face-match", response_model=FaceMatchResult)
 async def face_match_endpoint(
@@ -56,8 +67,11 @@ async def face_match_endpoint(
             detail=f"unsupported id_front content-type {id_front_content_type!r}",
         )
 
+    selfie_suffix = _SUFFIX_BY_CONTENT_TYPE.get(selfie_content_type, ".jpg")
+    id_front_suffix = _SUFFIX_BY_CONTENT_TYPE.get(id_front_content_type, ".jpg")
+
     # Save selfie to temporary file
-    with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as tmp_selfie:
+    with tempfile.NamedTemporaryFile(suffix=selfie_suffix, delete=False) as tmp_selfie:
         selfie_path = Path(tmp_selfie.name)
         while True:
             chunk = await selfie.read(_CHUNK)
@@ -66,7 +80,7 @@ async def face_match_endpoint(
             tmp_selfie.write(chunk)
 
     # Save id_front to temporary file
-    with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as tmp_id_front:
+    with tempfile.NamedTemporaryFile(suffix=id_front_suffix, delete=False) as tmp_id_front:
         id_front_path = Path(tmp_id_front.name)
         while True:
             chunk = await id_front.read(_CHUNK)

@@ -8,13 +8,43 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import tempfile
 from pathlib import Path
 
 from deepface import DeepFace
+from PIL import Image, ImageOps
 
 from app.schemas.face_match import FaceMatchResult
 
 logger = logging.getLogger(__name__)
+
+# iPhone / most phone cameras store sensor-landscape pixels plus an EXIF
+# orientation flag. OpenCV ignores EXIF, so DeepFace ends up scanning a
+# sideways selfie and its Haar detector returns no face. We rewrite the
+# image to physically-correct orientation (and a sane long edge) before
+# handing it off so detection actually works.
+_MAX_EDGE = 1600
+
+
+def _normalize_for_deepface(src: Path) -> Path:
+    """Return a path to an EXIF-rotated, size-capped RGB JPEG of `src`.
+
+    DeepFace takes a file path, so we persist the normalized image to a
+    new tempfile. Caller is responsible for cleanup.
+    """
+    with Image.open(src) as raw:
+        img = ImageOps.exif_transpose(raw).convert("RGB")
+    w, h = img.size
+    long_edge = max(w, h)
+    if long_edge > _MAX_EDGE:
+        scale = _MAX_EDGE / long_edge
+        img = img.resize(
+            (max(1, int(w * scale)), max(1, int(h * scale))),
+            Image.Resampling.LANCZOS,
+        )
+    out = Path(tempfile.mkstemp(suffix=".jpg")[1])
+    img.save(out, format="JPEG", quality=92)
+    return out
 
 
 async def face_match(selfie_path: Path, id_front_path: Path) -> FaceMatchResult:
@@ -30,15 +60,23 @@ async def face_match(selfie_path: Path, id_front_path: Path) -> FaceMatchResult:
     Raises:
         Exception: If face matching fails (no faces detected, etc.)
     """
+    # Normalize both inputs (EXIF rotation + size cap) so the detector
+    # actually has a chance. Without this, iPhone selfies arrive sideways
+    # and DeepFace raises FaceNotDetected on every request.
+    selfie_norm = await asyncio.to_thread(_normalize_for_deepface, selfie_path)
+    id_front_norm = await asyncio.to_thread(_normalize_for_deepface, id_front_path)
+
     try:
-        # Run DeepFace.verify in thread pool to avoid blocking event loop
+        # `retinaface` is dramatically more robust than the default
+        # `opencv` Haar cascades on phone-camera selfies. Slightly
+        # slower, but we already wait 30s on OCR so the budget is fine.
         result = await asyncio.to_thread(
             DeepFace.verify,
-            img1_path=str(selfie_path),
-            img2_path=str(id_front_path),
+            img1_path=str(selfie_norm),
+            img2_path=str(id_front_norm),
             model_name="VGG-Face",
             distance_metric="cosine",
-            detector_backend="opencv"
+            detector_backend="retinaface",
         )
 
         logger.info(
@@ -110,3 +148,7 @@ async def face_match(selfie_path: Path, id_front_path: Path) -> FaceMatchResult:
             threshold=0.68,  # DeepFace default for VGG-Face + cosine
             flags=["FACE_MISMATCH"]
         )
+    finally:
+        # Always drop the normalized tempfiles, even on DeepFace errors.
+        selfie_norm.unlink(missing_ok=True)
+        id_front_norm.unlink(missing_ok=True)

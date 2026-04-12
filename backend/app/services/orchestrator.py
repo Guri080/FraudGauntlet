@@ -47,6 +47,12 @@ _FLAG_TO_RETAKE: dict[str, tuple[str, str, str]] = {
         "Retake the back-of-ID photo: card flat, even lighting, filling most "
         "of the frame, no glare across the barcode.",
     ),
+    "OCR_FRONT_UNREADABLE": (
+        "id_front",
+        "We couldn't read any text from the front of the ID.",
+        "Retake the front-of-ID photo: fill the frame with the card, keep "
+        "it flat and in focus, and avoid glare on the name/photo area.",
+    ),
 }
 
 
@@ -155,21 +161,30 @@ async def run_verification(
     # 3. Backend-derived: barcode desync across every AAMVA-encoded field.
     id_flags: list[Flag] = [*authenticity.flags, *barcode.flags]
     if barcode.decoded:
-        mismatches: list[str] = []
-        if _ne_str(extracted.first_name, barcode.first_name):
-            mismatches.append("first_name")
-        if _ne_str(extracted.last_name, barcode.last_name):
-            mismatches.append("last_name")
-        if _ne(extracted.dob, barcode.dob):
-            mismatches.append("dob")
-        if _ne_str(extracted.id_number, barcode.id_number):
-            mismatches.append("id_number")
-        if _ne(extracted.expiration, barcode.expiration):
-            mismatches.append("expiration")
-        if _ne_str(extracted.issuing_state, barcode.issuing_state):
-            mismatches.append("issuing_state")
-        if mismatches:
-            id_flags.append(attach_rule("BARCODE_DESYNC", fields=", ".join(mismatches)))
+        # Guard: if OCR returned nothing comparable (no name on the front),
+        # we cannot claim "Barcode Sync Passed" — we'd just be passing
+        # vacuously because every `_ne_str(None, X)` returns False. Front
+        # and back could be two completely different IDs and we'd never
+        # notice. Emit a hard flag so the UI surfaces the gap.
+        ocr_has_name = bool(extracted.first_name or extracted.last_name)
+        if not ocr_has_name:
+            id_flags.append(attach_rule("OCR_FRONT_UNREADABLE"))
+        else:
+            mismatches: list[str] = []
+            if _ne_str(extracted.first_name, barcode.first_name):
+                mismatches.append("first_name")
+            if _ne_str(extracted.last_name, barcode.last_name):
+                mismatches.append("last_name")
+            if _ne(extracted.dob, barcode.dob):
+                mismatches.append("dob")
+            if _ne_str(extracted.id_number, barcode.id_number):
+                mismatches.append("id_number")
+            if _ne(extracted.expiration, barcode.expiration):
+                mismatches.append("expiration")
+            if _ne_str(extracted.issuing_state, barcode.issuing_state):
+                mismatches.append("issuing_state")
+            if mismatches:
+                id_flags.append(attach_rule("BARCODE_DESYNC", fields=", ".join(mismatches)))
 
     id_verification = IdVerificationResult(
         passed=not any(f.severity == "HARD_FAIL" for f in id_flags),
@@ -181,7 +196,11 @@ async def run_verification(
     )
 
     # 4. Pure-Python services.
-    compliance = compliance_service.evaluate(extracted, context)
+    # Pass the decoded barcode so compliance can fall back to AAMVA-encoded
+    # expiration/issuing_state when OCR drops a field — otherwise a flaky
+    # OCR pass yields "Expiration unknown" + a failed compliance card even
+    # though the barcode clearly proved the ID isn't expired.
+    compliance = compliance_service.evaluate(extracted, context, barcode=barcode)
 
     cross_doc_result = None
     if secondary_doc is not None:

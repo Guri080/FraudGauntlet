@@ -26,14 +26,24 @@ class ExtractedId(BaseModel):
 
 
 class BarcodeResult(BaseModel):
-    """PDF417 (AAMVA) barcode decoded from the ID back."""
+    """PDF417 (AAMVA) barcode decoded from the ID back.
+
+    Additive fields (`middle_name`, `issue_date`, `license_class`,
+    `address`) surface AAMVA values that are also present on the card
+    front — so the UI can fall back to them when OCR misses the front.
+    They're optional; missing values stay `None`.
+    """
 
     decoded: bool
     first_name: str | None = None
     last_name: str | None = None
+    middle_name: str | None = None
     dob: date | None = None
     id_number: str | None = None
     expiration: date | None = None
+    issue_date: date | None = None
+    license_class: str | None = None
+    address: str | None = None
     issuing_state: str | None = None
     flags: list[Flag] = Field(default_factory=list)
 

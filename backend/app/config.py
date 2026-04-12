@@ -27,7 +27,12 @@ class Settings(BaseSettings):
 
     vision_base_url: str = "http://localhost:9000"
     use_mock_vision: bool = True
-    vision_timeout_seconds: int = 15
+    # Vision calls (OCR, face-match) can legitimately take 30–60s on CPU.
+    # Holding the frontend connection open that long isn't viable, so
+    # /verify/async + polling is the real fix — this timeout just needs
+    # to exceed the slowest vision call so the backend itself doesn't
+    # give up prematurely.
+    vision_timeout_seconds: int = 180
 
     max_upload_mb: int = 8
 

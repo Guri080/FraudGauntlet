@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import sys
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -39,8 +40,17 @@ _LAST_NAME = "DCS"
 _MIDDLE_NAME = "DAD"
 _DOB = "DBB"
 _EXPIRATION = "DBA"
+_ISSUE_DATE = "DBD"
 _LICENSE_NUMBER = "DAQ"
+_LICENSE_CLASS = "DCA"
 _ISSUING_STATE = "DAJ"
+# Address components — AAMVA splits street / city / state / postal. We
+# assemble a human-readable single-line address for UI display so the
+# ID-card front address row can fall back when OCR misses it.
+_ADDR_STREET = "DAG"
+_ADDR_STREET2 = "DAH"
+_ADDR_CITY = "DAI"
+_ADDR_POSTAL = "DAK"
 
 # AAMVA sentinel values that mean "field deliberately absent". Some states
 # encode "no middle name" as the literal "NONE"; we treat these as None so
@@ -211,6 +221,33 @@ def _decode_sync(path: Path) -> BarcodeResult:
         return BarcodeResult(decoded=False, flags=["BARCODE_UNDECODABLE"])
 
     fields = _parse_aamva(payload)
+
+    # Dump the raw AAMVA payload + parsed fields so we can tell whether
+    # "Barcode Sync Passed" is real or a decode that missed fields.
+    sys.stdout.write(
+        "\n[barcode/decode] raw AAMVA payload:\n"
+        f"{payload!r}\n"
+        f"parsed_fields={fields}\n\n"
+    )
+    sys.stdout.flush()
+
+    # AAMVA splits the address across DAG/DAH (street), DAI (city), DAJ
+    # (state — also our issuing-state), DAK (postal). ZIP+4 is encoded as
+    # 9 digits; format it `NNNNN-NNNN` when possible for readability.
+    street_parts = [fields.get(_ADDR_STREET), fields.get(_ADDR_STREET2)]
+    street = " ".join(p for p in street_parts if p)
+    city = fields.get(_ADDR_CITY)
+    state = fields.get(_ISSUING_STATE)
+    postal_raw = fields.get(_ADDR_POSTAL)
+    postal: str | None = None
+    if postal_raw:
+        digits = "".join(ch for ch in postal_raw if ch.isdigit())
+        postal = f"{digits[:5]}-{digits[5:]}" if len(digits) == 9 else postal_raw
+    city_state_zip = " ".join(
+        p for p in [city, " ".join(x for x in [state, postal] if x)] if p and p.strip()
+    )
+    address = ", ".join(p for p in [street, city_state_zip] if p and p.strip()) or None
+
     return BarcodeResult(
         decoded=True,
         first_name=fields.get(_FIRST_NAME) or None,
@@ -218,8 +255,11 @@ def _decode_sync(path: Path) -> BarcodeResult:
         middle_name=fields.get(_MIDDLE_NAME) or None,
         dob=_parse_mmddyyyy(fields.get(_DOB)),
         expiration=_parse_mmddyyyy(fields.get(_EXPIRATION)),
+        issue_date=_parse_mmddyyyy(fields.get(_ISSUE_DATE)),
         id_number=fields.get(_LICENSE_NUMBER) or None,
-        issuing_state=fields.get(_ISSUING_STATE) or None,
+        license_class=fields.get(_LICENSE_CLASS) or None,
+        address=address,
+        issuing_state=state or None,
         flags=[],
     )
 
