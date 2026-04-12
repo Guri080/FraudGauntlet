@@ -29,6 +29,8 @@ export function ResultDashboard({ verification }: ResultDashboardProps) {
 
       <ExtractedFieldsTable
         extracted={verification.checks.id_verification.extracted}
+        barcode={verification.checks.id_verification.barcode}
+        compliance={verification.checks.compliance}
       />
 
       <FlagList checks={verification.checks} />

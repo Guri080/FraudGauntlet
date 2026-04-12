@@ -25,6 +25,9 @@ type CaptureAction =
   | { type: "SET_ID_BACK"; file: File }
   | { type: "SET_SELFIE"; file: File }
   | { type: "SET_SECONDARY"; file: File }
+  | { type: "CLEAR_ID_FRONT" }
+  | { type: "CLEAR_ID_BACK" }
+  | { type: "CLEAR_SELFIE" }
   | { type: "SET_TRANSACTION_STATE"; value: string }
   | { type: "SET_NOTARY_COMMISSION_STATE"; value: string }
   | { type: "SET_NOTARY_COMMISSION_EXPIRES"; value: string }
@@ -53,6 +56,12 @@ function captureReducer(state: CaptureState, action: CaptureAction): CaptureStat
       return { ...state, selfie: action.file };
     case "SET_SECONDARY":
       return { ...state, secondaryDoc: action.file };
+    case "CLEAR_ID_FRONT":
+      return { ...state, idFront: null };
+    case "CLEAR_ID_BACK":
+      return { ...state, idBack: null };
+    case "CLEAR_SELFIE":
+      return { ...state, selfie: null };
     case "SET_TRANSACTION_STATE":
       return { ...state, transactionState: action.value };
     case "SET_NOTARY_COMMISSION_STATE":

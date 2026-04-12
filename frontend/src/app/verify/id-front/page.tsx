@@ -31,6 +31,7 @@ export default function IdFrontPage() {
       <div className="mt-5">
         <CaptureModeTabs
           onCapture={handleCapture}
+          onClear={() => dispatch({ type: "CLEAR_ID_FRONT" })}
           accept="image/*"
           facingMode="environment"
           currentFile={state.idFront}

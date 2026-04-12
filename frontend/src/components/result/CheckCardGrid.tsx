@@ -75,12 +75,36 @@ export function CheckCardGrid({ checks }: CheckCardGridProps) {
         passed={id_verification.barcode.decoded && !hasBarcodeDesync}
         flags={id_verification.barcode.flags ?? []}
         keyStat={
-          hasBarcodeDesync ? (
-            <p className="text-rose-600">Front / back mismatch detected</p>
-          ) : id_verification.barcode.decoded ? (
-            <p className="text-emerald-600">Front / back data matched</p>
-          ) : (
+          !id_verification.barcode.decoded ? (
             <p className="text-zinc-500">Barcode could not be decoded</p>
+          ) : hasBarcodeDesync ? (
+            <div className="space-y-1">
+              <p className="text-rose-600">Front / back mismatch detected</p>
+              {id_verification.barcode.last_name && (
+                <p className="font-mono text-xs text-zinc-500">
+                  Barcode: {id_verification.barcode.last_name}
+                  {id_verification.barcode.first_name && `, ${id_verification.barcode.first_name}`}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-emerald-600">Front / back data matched</p>
+              <div className="font-mono text-xs text-zinc-500">
+                {id_verification.barcode.last_name && (
+                  <span>{id_verification.barcode.last_name}</span>
+                )}
+                {id_verification.barcode.first_name && (
+                  <span>, {id_verification.barcode.first_name}</span>
+                )}
+                {id_verification.barcode.dob && (
+                  <span> · DOB {id_verification.barcode.dob}</span>
+                )}
+                {id_verification.barcode.issuing_state && (
+                  <span> · {id_verification.barcode.issuing_state}</span>
+                )}
+              </div>
+            </div>
           )
         }
       />

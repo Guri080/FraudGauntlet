@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, RotateCcw } from "lucide-react";
 import { Dropzone } from "./Dropzone";
 
@@ -195,7 +195,11 @@ export function WebcamCapture({
   // Hysteresis: count consecutive unaligned frames before dropping alignment
   const unalignedCountRef = useRef(0);
 
-  const displayUrl = previewUrl ?? (currentFile ? URL.createObjectURL(currentFile) : null);
+  const currentFileUrl = useMemo(
+    () => (currentFile ? URL.createObjectURL(currentFile) : null),
+    [currentFile],
+  );
+  const displayUrl = previewUrl ?? currentFileUrl;
 
   // Start webcam stream
   useEffect(() => {

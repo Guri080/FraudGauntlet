@@ -31,6 +31,7 @@ export default function IdBackPage() {
       <div className="mt-5">
         <CaptureModeTabs
           onCapture={handleCapture}
+          onClear={() => dispatch({ type: "CLEAR_ID_BACK" })}
           accept="image/*"
           facingMode="environment"
           currentFile={state.idBack}

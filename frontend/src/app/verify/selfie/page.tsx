@@ -44,7 +44,7 @@ export default function SelfiePage() {
               />
             </div>
             <button
-              onClick={() => dispatch({ type: "SET_SELFIE", file: null as unknown as File })}
+              onClick={() => dispatch({ type: "CLEAR_SELFIE" })}
               className="text-sm text-zinc-500 transition hover:text-zinc-700"
             >
               Retake
@@ -55,9 +55,11 @@ export default function SelfiePage() {
             <WebcamCapture
               facingMode="user"
               onCapture={handleCapture}
+              onClear={() => dispatch({ type: "CLEAR_SELFIE" })}
               aspect={1}
               guideShape="oval"
               guideCopy="Center your face in the circle"
+              currentFile={state.selfie}
             />
             <div className="mt-4 text-center">
               <button
