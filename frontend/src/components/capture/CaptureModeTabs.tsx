@@ -15,6 +15,7 @@ interface CaptureModeTabsProps {
   currentFile?: File | null;
   guideShape?: "rectangle" | "oval";
   guideCopy?: string;
+  defaultMode?: Mode;
 }
 
 const tabs: { key: Mode; label: string }[] = [
@@ -31,8 +32,9 @@ export function CaptureModeTabs({
   currentFile,
   guideShape,
   guideCopy,
+  defaultMode = "file",
 }: CaptureModeTabsProps) {
-  const [active, setActive] = useState<Mode>("file");
+  const [active, setActive] = useState<Mode>(defaultMode);
 
   return (
     <div className="flex flex-col gap-5">

@@ -23,11 +23,12 @@ export default function SecondaryPage() {
   return (
     <div>
       <h2 className="text-lg font-semibold text-zinc-900">
-        Add a secondary document
+        Upload the document to notarize
       </h2>
       <p className="mt-1 text-sm text-zinc-500">
-        Have a deed, loan application, or other document? Add it to unlock
-        cross-document fraud detection with page-level discrepancy analysis.
+        Upload the deed, loan application, or other document being notarized.
+        We&apos;ll cross-reference it against the ID to detect discrepancies
+        across pages — like the Salone v. Stovall pattern.
       </p>
 
       <div className="mt-5">

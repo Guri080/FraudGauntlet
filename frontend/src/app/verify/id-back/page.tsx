@@ -36,6 +36,7 @@ export default function IdBackPage() {
           currentFile={state.idBack}
           guideShape="rectangle"
           guideCopy="Position the back of your ID — barcode must be visible"
+          defaultMode={state.idFront ? "webcam" : "file"}
         />
       </div>
     </div>
