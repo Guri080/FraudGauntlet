@@ -1,34 +1,44 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, RotateCcw } from "lucide-react";
 import { Dropzone } from "./Dropzone";
 
 interface WebcamCaptureProps {
   facingMode: "user" | "environment";
   onCapture: (file: File) => void;
+  onClear?: () => void;
   aspect?: number;
   guideShape?: "rectangle" | "oval";
   guideCopy?: string;
+  currentFile?: File | null;
 }
 
 export function WebcamCapture({
   facingMode,
   onCapture,
+  onClear,
   aspect = 1.6,
   guideShape,
   guideCopy,
+  currentFile,
 }: WebcamCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [denied, setDenied] = useState(false);
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // Show preview of currentFile if it exists (e.g. user came back via Back)
+  const displayUrl = previewUrl ?? (currentFile ? URL.createObjectURL(currentFile) : null);
 
   useEffect(() => {
+    // Don't start webcam if we already have a capture
+    if (displayUrl) return;
+
     let cancelled = false;
 
-    // Small delay lets previous page's stream fully release
     const delayTimer = setTimeout(() => {
       navigator.mediaDevices
         .getUserMedia({ video: { facingMode } })
@@ -53,8 +63,9 @@ export function WebcamCapture({
       clearTimeout(delayTimer);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+      setReady(false);
     };
-  }, [facingMode]);
+  }, [facingMode, displayUrl]);
 
   const capture = useCallback(() => {
     const video = videoRef.current;
@@ -62,7 +73,6 @@ export function WebcamCapture({
 
     setCapturing(true);
 
-    // Brief stabilization pulse then capture
     setTimeout(() => {
       const canvas = document.createElement("canvas");
       canvas.width = video.videoWidth;
@@ -75,7 +85,12 @@ export function WebcamCapture({
         (blob) => {
           setCapturing(false);
           if (blob) {
+            const url = URL.createObjectURL(blob);
+            setPreviewUrl(url);
             const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
+            // Stop the stream since we have a capture
+            streamRef.current?.getTracks().forEach((t) => t.stop());
+            streamRef.current = null;
             onCapture(file);
           }
         },
@@ -85,6 +100,13 @@ export function WebcamCapture({
     }, 300);
   }, [onCapture]);
 
+  const handleRetake = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setReady(false);
+    onClear?.();
+  };
+
   if (denied) {
     return (
       <div className="flex flex-col gap-3">
@@ -92,6 +114,33 @@ export function WebcamCapture({
           Camera unavailable — upload a photo instead.
         </p>
         <Dropzone accept="image/*" onFileSelected={onCapture} />
+      </div>
+    );
+  }
+
+  // Preview state — show captured image
+  if (displayUrl) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div
+          className="overflow-hidden rounded-xl border-2 border-emerald-200 bg-black"
+          style={{ aspectRatio: aspect }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={displayUrl}
+            alt="Captured"
+            className="h-full w-full object-cover"
+            style={{ transform: facingMode === "user" ? "scaleX(-1)" : undefined }}
+          />
+        </div>
+        <button
+          onClick={handleRetake}
+          className="mx-auto flex items-center gap-2 text-sm text-zinc-500 transition hover:text-zinc-700"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Retake
+        </button>
       </div>
     );
   }
@@ -111,12 +160,9 @@ export function WebcamCapture({
           playsInline
           muted
           className="h-full w-full object-cover"
-          style={{
-            transform: facingMode === "user" ? "scaleX(-1)" : undefined,
-          }}
+          style={{ transform: facingMode === "user" ? "scaleX(-1)" : undefined }}
         />
 
-        {/* Guide overlay */}
         {guideShape && ready && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             {guideShape === "rectangle" ? (
@@ -135,7 +181,6 @@ export function WebcamCapture({
           </div>
         )}
 
-        {/* Capture flash overlay */}
         {capturing && (
           <div className="absolute inset-0 animate-pulse bg-white/20" />
         )}

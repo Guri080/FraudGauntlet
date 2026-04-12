@@ -9,6 +9,7 @@ type Mode = "file" | "webcam" | "phone";
 
 interface CaptureModeTabsProps {
   onCapture: (file: File) => void;
+  onClear?: () => void;
   accept?: string;
   facingMode?: "user" | "environment";
   aspect?: number;
@@ -26,6 +27,7 @@ const tabs: { key: Mode; label: string }[] = [
 
 export function CaptureModeTabs({
   onCapture,
+  onClear,
   accept = "image/*",
   facingMode = "environment",
   aspect = 1.6,
@@ -65,9 +67,11 @@ export function CaptureModeTabs({
         <WebcamCapture
           facingMode={facingMode}
           onCapture={onCapture}
+          onClear={onClear}
           aspect={aspect}
           guideShape={guideShape}
           guideCopy={guideCopy}
+          currentFile={currentFile}
         />
       )}
       {active === "phone" && <MobileHandoff />}
