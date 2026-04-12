@@ -13,6 +13,7 @@ dependencies = [
     "pdf417decoder>=1.0",
     "python-multipart>=0.0.9",
     "zxing-cpp>=3.0.0",
+    "deepface>=0.0.75",
 ]
 
 [project.optional-dependencies]

@@ -15,7 +15,7 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import barcode, health
+from app.api import barcode, face_match, health
 from app.config import get_settings
 
 _settings = get_settings()
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Fraud Gauntlet Vision", version="0.1.0")
     app.include_router(health.router, tags=["health"])
     app.include_router(barcode.router, tags=["barcode"])
+    app.include_router(face_match.router, tags=["face-match"])
     logger.info("vision_started env=%s port=%s", _settings.app_env, _settings.bind_port)
     return app
 
