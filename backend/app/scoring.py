@@ -25,6 +25,10 @@ from app.schemas import Checks, Flag, Verdict
 _WEIGHT_KEYS = ("face_match", "id_verification", "cross_doc", "tampering", "compliance")
 _MISSING_CROSS_DOC_CONFIDENCE = 1.0  # treat absent cross_doc as neutral, not penalizing
 _TOP_SOFT_REASONS = 3
+# Calibration: each SOFT_WARN flag drops trust_score by this much after the
+# weighted sum. Tuned so a single soft lands in the high-REVIEW band (~0.90)
+# and two stacked softs drop clearly below the PASS threshold.
+_SOFT_FLAG_PENALTY = 0.04
 
 
 class ScoringOutput(NamedTuple):
@@ -113,16 +117,29 @@ def _confidences(checks: Checks) -> dict[str, float]:
 
 
 def score(checks: Checks) -> ScoringOutput:
-    """Compose per-check results into the final verdict."""
+    """Compose per-check results into the final verdict.
+
+    Trust-score calibration:
+    1. Weighted sum of per-check confidences (weights from scoring_weights.json).
+    2. Flat penalty of `_SOFT_FLAG_PENALTY` per SOFT_WARN flag collected across
+       all checks — makes soft flags visibly move the score instead of hiding
+       behind low-weighted service confidences.
+    3. Clamped to `[0, 1]`.
+
+    Verdict logic is unchanged: any HARD_FAIL or score < 0.50 → FAIL; any
+    SOFT_WARN or score < 0.80 → REVIEW; else PASS.
+    """
     weights = _load_weights().to_dict()
     confidences = _confidences(checks)
     trust_score = sum(weights[k] * confidences[k] for k in _WEIGHT_KEYS)
-    # Clamp for numerical safety.
-    trust_score = max(0.0, min(1.0, trust_score))
 
     flags = _collect_flags(checks)
     hard = [f for f in flags if f.severity == "HARD_FAIL"]
     soft = [f for f in flags if f.severity == "SOFT_WARN"]
+
+    # Soft-flag penalty after weighted sum.
+    trust_score -= _SOFT_FLAG_PENALTY * len(soft)
+    trust_score = max(0.0, min(1.0, trust_score))
 
     if hard or trust_score < 0.50:
         verdict = Verdict.FAIL

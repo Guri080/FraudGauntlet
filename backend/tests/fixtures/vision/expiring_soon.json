@@ -1,0 +1,46 @@
+{
+  "_note": "REVIEW scenario — ID expires in 12 days. Compliance emits EXPIRING_SOON (soft warn). Select by filename containing 'expiring_soon'. `+12d` is resolved to today+12 days at fixture-load time.",
+  "face_match": {
+    "passed": true,
+    "confidence": 0.93,
+    "similarity": 0.9,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "MARIA",
+    "last_name": "GONZALEZ",
+    "dob": "1988-02-17",
+    "id_number": "D22223333",
+    "expiration": "+12d",
+    "issuing_state": "TX",
+    "address": "500 Elm St, Dallas, TX 75201"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "MARIA",
+    "last_name": "GONZALEZ",
+    "dob": "1988-02-17",
+    "id_number": "D22223333",
+    "issuing_state": "TX",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.92,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.93,
+    "ela_score": 0.15,
+    "edge_seam_score": 0.12,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Maria",
+    "last_name": "Gonzalez",
+    "dob": "1988-02-17",
+    "address": "500 Elm St, Dallas, TX 75201"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "_note": "REVIEW scenario — two stacked soft warns on authenticity: FONT_INCONSISTENCY + SECURITY_FEATURE_MISSING. Neither hard-fails on its own, but the combination drops trust_score and flips verdict to REVIEW.",
+  "face_match": {
+    "passed": true,
+    "confidence": 0.92,
+    "similarity": 0.89,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "OMAR",
+    "last_name": "HASSAN",
+    "dob": "1993-03-15",
+    "id_number": "D12349876",
+    "expiration": "2028-03-15",
+    "issuing_state": "WA",
+    "address": "2000 1st Ave, Seattle, WA 98121"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "OMAR",
+    "last_name": "HASSAN",
+    "dob": "1993-03-15",
+    "id_number": "D12349876",
+    "issuing_state": "WA",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.68,
+    "flags": ["FONT_INCONSISTENCY", "SECURITY_FEATURE_MISSING"]
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.9,
+    "ela_score": 0.22,
+    "edge_seam_score": 0.18,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Omar",
+    "last_name": "Hassan",
+    "dob": "1993-03-15",
+    "address": "2000 1st Ave, Seattle, WA 98121"
+  }
+}

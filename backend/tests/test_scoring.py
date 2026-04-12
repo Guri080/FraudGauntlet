@@ -17,7 +17,7 @@ from app.schemas import (
     TamperingResult,
     Verdict,
 )
-from app.scoring import score
+from app.scoring import _SOFT_FLAG_PENALTY, score
 
 
 def _clean_checks() -> Checks:
@@ -159,6 +159,49 @@ def test_soft_warn_alone_yields_review() -> None:
     out = score(checks)
     assert out.verdict is Verdict.REVIEW
     assert "EXPIRING_SOON" in out.reasons
+
+
+def test_soft_flag_penalty_visibly_moves_trust_score() -> None:
+    """Each SOFT_WARN flag drops the score by `_SOFT_FLAG_PENALTY` after the
+    weighted sum, so REVIEW verdicts communicate their uncertainty numerically."""
+    clean = _clean_checks()
+    clean_score = score(clean).trust_score
+
+    soft_flag = attach_rule("EXPIRING_SOON", days=12)
+    one_soft = clean.model_copy(
+        update={
+            "compliance": ComplianceResult(
+                passed=True,
+                confidence=1.0,
+                expiration_ok=True,
+                state_ok=True,
+                days_to_expiration=12,
+                flags=[soft_flag],
+            )
+        }
+    )
+    one_soft_score = score(one_soft).trust_score
+
+    # Exactly one SOFT_WARN → trust_score drops by one penalty (±0.001 for FP).
+    assert abs((clean_score - one_soft_score) - _SOFT_FLAG_PENALTY) < 0.001
+
+
+def test_stacked_soft_flags_compound_penalty() -> None:
+    clean = _clean_checks()
+    clean_score = score(clean).trust_score
+    two_softs = clean.model_copy(
+        update={
+            "compliance": ComplianceResult(
+                passed=True,
+                confidence=1.0,
+                expiration_ok=True,
+                state_ok=True,
+                flags=[attach_rule("EXPIRING_SOON", days=12), attach_rule("OUT_OF_STATE_ID_TX")],
+            )
+        }
+    )
+    two_score = score(two_softs).trust_score
+    assert abs((clean_score - two_score) - 2 * _SOFT_FLAG_PENALTY) < 0.001
 
 
 def test_reasons_deduplicate_and_respect_hard_first() -> None:

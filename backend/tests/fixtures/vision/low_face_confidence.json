@@ -1,0 +1,46 @@
+{
+  "_note": "REVIEW scenario — face similarity 0.72 (just above 0.70 threshold). Vision emits FACE_PARTIAL_MATCH (soft warn).",
+  "face_match": {
+    "passed": true,
+    "confidence": 0.7,
+    "similarity": 0.72,
+    "threshold": 0.7,
+    "flags": ["FACE_PARTIAL_MATCH"]
+  },
+  "extract_id": {
+    "first_name": "SARAH",
+    "last_name": "PATEL",
+    "dob": "1985-09-03",
+    "id_number": "D88889999",
+    "expiration": "2028-09-03",
+    "issuing_state": "IL",
+    "address": "77 Lake Shore Dr, Chicago, IL 60611"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "SARAH",
+    "last_name": "PATEL",
+    "dob": "1985-09-03",
+    "id_number": "D88889999",
+    "issuing_state": "IL",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.92,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.93,
+    "ela_score": 0.15,
+    "edge_seam_score": 0.12,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Sarah",
+    "last_name": "Patel",
+    "dob": "1985-09-03",
+    "address": "77 Lake Shore Dr, Chicago, IL 60611"
+  }
+}

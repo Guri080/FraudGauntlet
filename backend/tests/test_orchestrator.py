@@ -25,13 +25,27 @@ _FIXTURES_DIR = Path(__file__).parent / "fixtures" / "vision"
 
 
 @pytest.mark.parametrize(
-    ("scenario", "expected_verdict", "required_reason"),
+    ("scenario", "expected_verdict", "required_reason", "score_range", "extra_form"),
     [
-        ("clean_pass", "PASS", None),
-        ("photo_swap", "FAIL", "PHOTO_SWAP_SUSPECTED"),
-        ("barcode_desync", "FAIL", "BARCODE_DESYNC"),
-        ("multi_page_inconsistency", "FAIL", "MULTI_PAGE_INCONSISTENCY"),
-        ("expired_id", "FAIL", "EXPIRED"),
+        # PASS
+        ("clean_pass", "PASS", None, (0.90, 1.0), None),
+        # REVIEW band (new in v0.5.1)
+        ("expiring_soon", "REVIEW", "EXPIRING_SOON", (0.85, 0.95), None),
+        (
+            "out_of_state",
+            "REVIEW",
+            "OUT_OF_STATE_ID_TX",
+            (0.85, 0.95),
+            {"transaction_state": "TX"},
+        ),
+        ("partial_name", "REVIEW", "NAME_PARTIAL_MATCH", (0.80, 0.92), None),
+        ("low_face_confidence", "REVIEW", "FACE_PARTIAL_MATCH", (0.80, 0.92), None),
+        ("soft_authenticity", "REVIEW", "FONT_INCONSISTENCY", (0.70, 0.88), None),
+        # FAIL (hard flag short-circuits regardless of score)
+        ("photo_swap", "FAIL", "PHOTO_SWAP_SUSPECTED", (0.0, 0.95), None),
+        ("barcode_desync", "FAIL", "BARCODE_DESYNC", (0.0, 0.95), None),
+        ("multi_page_inconsistency", "FAIL", "MULTI_PAGE_INCONSISTENCY", (0.0, 0.95), None),
+        ("expired_id", "FAIL", "EXPIRED", (0.0, 0.95), None),
     ],
 )
 async def test_verify_all_fraud_cases(
@@ -40,6 +54,8 @@ async def test_verify_all_fraud_cases(
     scenario: str,
     expected_verdict: str,
     required_reason: str | None,
+    score_range: tuple[float, float],
+    extra_form: dict[str, str] | None,
 ) -> None:
     selfie, id_front, id_back = pillow_image_fixture(scenario)
     files = {
@@ -47,18 +63,21 @@ async def test_verify_all_fraud_cases(
         "id_front": (f"{scenario}_front.jpg", id_front, "image/jpeg"),
         "id_back": (f"{scenario}_back.jpg", id_back, "image/jpeg"),
     }
-    # multi_page_inconsistency + clean_pass/expired/etc. all exercise cross_doc
-    # when we provide a secondary_doc. Include one for the multi-page case so
-    # page_discrepancies actually populates.
-    if scenario == "multi_page_inconsistency":
+    # Scenarios that need a secondary_doc to exercise cross_doc.
+    if scenario in ("multi_page_inconsistency", "partial_name"):
         files["secondary_doc"] = ("doc.jpg", id_front, "image/jpeg")
 
-    resp = await async_client.post("/api/v1/verify", files=files)
+    resp = await async_client.post("/api/v1/verify", files=files, data=extra_form or {})
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["verdict"] == expected_verdict
+    assert body["verdict"] == expected_verdict, body
     if required_reason:
         assert required_reason in body["reasons"], body["reasons"]
+
+    low, high = score_range
+    assert low <= body["trust_score"] <= high, (
+        f"{scenario}: trust_score={body['trust_score']:.3f} outside [{low}, {high}]"
+    )
 
     # Every flag in any response has a populated citation.
     def _walk_flags(obj: object) -> list[dict[str, object]]:

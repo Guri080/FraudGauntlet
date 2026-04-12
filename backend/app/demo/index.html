@@ -20,8 +20,20 @@
 
   <section class="presets">
     <h2>Scenario presets</h2>
-    <div class="preset-buttons">
+    <div class="preset-group">
+      <span class="preset-group-label">PASS</span>
       <button type="button" data-scenario="clean_pass" class="preset active">Clean Pass</button>
+    </div>
+    <div class="preset-group">
+      <span class="preset-group-label">REVIEW</span>
+      <button type="button" data-scenario="expiring_soon" class="preset">Expiring Soon (12d)</button>
+      <button type="button" data-scenario="out_of_state" class="preset">Out-of-state ID</button>
+      <button type="button" data-scenario="partial_name" class="preset">Partial Name Match</button>
+      <button type="button" data-scenario="low_face_confidence" class="preset">Low Face Confidence</button>
+      <button type="button" data-scenario="soft_authenticity" class="preset">Soft Authenticity Flags</button>
+    </div>
+    <div class="preset-group">
+      <span class="preset-group-label">FAIL</span>
       <button type="button" data-scenario="photo_swap" class="preset">Photo Swap</button>
       <button type="button" data-scenario="barcode_desync" class="preset">Barcode Desync</button>
       <button type="button" data-scenario="multi_page_inconsistency" class="preset">Multi-page Drift</button>
@@ -30,6 +42,8 @@
     <p class="preset-hint">
       Active preset: <code id="active-preset">clean_pass</code> — ID-front/back
       will be sent as <code><span id="active-filename">clean_pass_front.jpg</span></code>.
+      For the <code>out_of_state</code> scenario, set <code>transaction_state</code> to <code>TX</code> below.
+      For <code>multi_page_inconsistency</code> and <code>partial_name</code>, upload any file as <code>secondary_doc</code>.
     </p>
   </section>
 

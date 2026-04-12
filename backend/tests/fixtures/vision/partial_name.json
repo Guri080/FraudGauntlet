@@ -1,0 +1,46 @@
+{
+  "_note": "REVIEW scenario — ID says 'JENNIFER'; secondary doc says 'Jen'. Backend cross_doc service emits NAME_PARTIAL_MATCH (soft warn). Requires secondary_doc upload to activate.",
+  "face_match": {
+    "passed": true,
+    "confidence": 0.93,
+    "similarity": 0.9,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "JENNIFER",
+    "last_name": "LEE",
+    "dob": "1991-11-21",
+    "id_number": "D66667777",
+    "expiration": "2029-11-21",
+    "issuing_state": "NY",
+    "address": "42 Broadway, New York, NY 10004"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "JENNIFER",
+    "last_name": "LEE",
+    "dob": "1991-11-21",
+    "id_number": "D66667777",
+    "issuing_state": "NY",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.93,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.94,
+    "ela_score": 0.14,
+    "edge_seam_score": 0.11,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "Jen",
+    "last_name": "Lee",
+    "dob": "1991-11-21",
+    "address": "42 Broadway, New York, NY 10004"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "_note": "REVIEW scenario — CA-issued ID presented for a Texas transaction. Only triggers OUT_OF_STATE_ID_TX when the request's transaction_state form field is 'TX'. Without that context, this scenario behaves like clean_pass.",
+  "face_match": {
+    "passed": true,
+    "confidence": 0.92,
+    "similarity": 0.89,
+    "threshold": 0.7,
+    "flags": []
+  },
+  "extract_id": {
+    "first_name": "DAVID",
+    "last_name": "KIM",
+    "dob": "1982-06-09",
+    "id_number": "D44445555",
+    "expiration": "2029-06-09",
+    "issuing_state": "CA",
+    "address": "200 Market St, San Francisco, CA 94105"
+  },
+  "decode_barcode": {
+    "decoded": true,
+    "first_name": "DAVID",
+    "last_name": "KIM",
+    "dob": "1982-06-09",
+    "id_number": "D44445555",
+    "issuing_state": "CA",
+    "flags": []
+  },
+  "authenticity": {
+    "overall_score": 0.93,
+    "flags": []
+  },
+  "tampering": {
+    "passed": true,
+    "confidence": 0.94,
+    "ela_score": 0.14,
+    "edge_seam_score": 0.11,
+    "photo_region_bbox": null,
+    "flags": []
+  },
+  "doc_fields": {
+    "first_name": "David",
+    "last_name": "Kim",
+    "dob": "1982-06-09",
+    "address": "200 Market St, San Francisco, CA 94105"
+  }
+}

@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Protocol, cast
 
@@ -44,14 +46,43 @@ logger = get_logger(__name__)
 _FIXTURES_DIR = Path(__file__).resolve().parent.parent.parent / "tests" / "fixtures" / "vision"
 _DEFAULT_SCENARIO = "clean_pass"
 
-# Ordered: first substring match wins. `clean_pass` is the fallback.
+# Ordered: first substring match wins. Longer/more-specific slugs come first so
+# e.g. "expiring_soon" is picked before "expired_id". `clean_pass` is the fallback.
 _SCENARIOS = (
-    "photo_swap",
-    "barcode_desync",
+    "vision_coverage",
     "multi_page_inconsistency",
+    "low_face_confidence",
+    "soft_authenticity",
+    "expiring_soon",
+    "barcode_desync",
+    "partial_name",
+    "out_of_state",
+    "photo_swap",
     "expired_id",
     "clean_pass",
 )
+
+_RELATIVE_DATE_RE = re.compile(r"^([+-])(\d+)d$")
+
+
+def _resolve_relative_dates(obj: Any, today: date) -> Any:
+    """Replace `+Nd` / `-Nd` tokens with absolute ISO dates throughout `obj`.
+
+    Only applied to fixture payloads by `MockVisionClient` so tests and demos
+    don't rot as time marches. Real vision responses are never rewritten.
+    """
+    if isinstance(obj, dict):
+        return {k: _resolve_relative_dates(v, today) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_resolve_relative_dates(v, today) for v in obj]
+    if isinstance(obj, str):
+        m = _RELATIVE_DATE_RE.match(obj)
+        if m:
+            sign, n = m.group(1), int(m.group(2))
+            delta = timedelta(days=n if sign == "+" else -n)
+            return (today + delta).isoformat()
+    return obj
+
 
 _DEFAULT_MIME = "application/octet-stream"
 
@@ -118,6 +149,8 @@ class MockVisionClient:
         self._cache: dict[str, dict[str, Any]] = {}
 
     def _load(self, scenario: str) -> dict[str, Any]:
+        # Raw JSON is cached per scenario; relative date tokens (`+Nd`) are
+        # resolved on every access so values stay current as the clock moves.
         if scenario not in self._cache:
             path = self._fixtures_dir / f"{scenario}.json"
             if not path.is_file():
@@ -125,7 +158,8 @@ class MockVisionClient:
                 path = self._fixtures_dir / f"{_DEFAULT_SCENARIO}.json"
             parsed = json.loads(path.read_text(encoding="utf-8"))
             self._cache[scenario] = cast(dict[str, Any], parsed)
-        return self._cache[scenario]
+        resolved = _resolve_relative_dates(self._cache[scenario], date.today())
+        return cast(dict[str, Any], resolved)
 
     def _data_for(self, id_front: Path, key: str) -> dict[str, Any]:
         scenario = _pick_scenario(id_front)
