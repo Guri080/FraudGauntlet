@@ -58,7 +58,7 @@ export const InfiniteMovingCards = ({
       >
         {items.map((item, idx) => (
           <li
-            className="relative w-[380px] max-w-full shrink-0 rounded-xl border border-zinc-200 bg-white px-6 py-5"
+            className="relative w-[calc((100vw-80px-32px)/3)] max-w-[360px] shrink-0 rounded-xl border border-zinc-200 bg-white px-6 py-5"
             key={`${item.name}-${idx}`}
           >
             <div className="flex items-center gap-2">

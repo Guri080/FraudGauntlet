@@ -81,7 +81,7 @@ export function FraudCasesSection() {
         </p>
       </div>
 
-      <div className="mt-14">
+      <div className="mx-auto mt-14 max-w-6xl px-6 md:px-8">
         <InfiniteMovingCards items={cases} direction="left" speed="normal" />
       </div>
     </section>
