@@ -8,98 +8,89 @@ import { Dropzone } from "./Dropzone";
 
 function checkRectangleAlignment(
   video: HTMLVideoElement,
-  canvas: OffscreenCanvas | HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
 ): boolean {
-  const w = 160;
+  const w = 120;
+  const h = 75;
+  canvas.width = w;
+  canvas.height = h;
+  ctx.drawImage(video, 0, 0, w, h);
+  const data = ctx.getImageData(0, 0, w, h).data;
+
+  // Guide rect: 55% width, 45% height centered (smaller = more forgiving)
+  const rx = Math.floor(w * 0.225);
+  const ry = Math.floor(h * 0.275);
+  const rw = Math.floor(w * 0.55);
+  const rh = Math.floor(h * 0.45);
+
+  let strongEdges = 0;
+  let samples = 0;
+
+  const brightness = (px: number, py: number) => {
+    const i = (py * w + px) * 4;
+    if (i < 0 || i + 2 >= data.length) return 128;
+    return (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+  };
+
+  // Sample with wider gap (5px inside/outside) for robustness
+  for (let x = rx; x < rx + rw; x += 6) {
+    if (Math.abs(brightness(x, ry + 4) - brightness(x, Math.max(0, ry - 5))) > 15) strongEdges++;
+    samples++;
+    if (Math.abs(brightness(x, ry + rh - 5) - brightness(x, Math.min(h - 1, ry + rh + 4))) > 15) strongEdges++;
+    samples++;
+  }
+  for (let y = ry; y < ry + rh; y += 6) {
+    if (Math.abs(brightness(rx + 4, y) - brightness(Math.max(0, rx - 5), y)) > 15) strongEdges++;
+    samples++;
+    if (Math.abs(brightness(rx + rw - 5, y) - brightness(Math.min(w - 1, rx + rw + 4), y)) > 15) strongEdges++;
+    samples++;
+  }
+
+  // Lower threshold: 40% of edges showing contrast
+  return samples > 0 && strongEdges / samples > 0.4;
+}
+
+function checkOvalAlignment(
+  video: HTMLVideoElement,
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+): boolean {
+  const w = 100;
   const h = 100;
   canvas.width = w;
   canvas.height = h;
   ctx.drawImage(video, 0, 0, w, h);
   const data = ctx.getImageData(0, 0, w, h).data;
 
-  // Guide rect occupies 75% width, 60% height centered
-  const rx = Math.floor(w * 0.125);
-  const ry = Math.floor(h * 0.2);
-  const rw = Math.floor(w * 0.75);
-  const rh = Math.floor(h * 0.6);
-
-  // Sample border: check contrast between inside and outside along edges
-  let strongEdges = 0;
-  let samples = 0;
-
-  const brightness = (i: number) =>
-    (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
-
-  // Top and bottom edges
-  for (let x = rx; x < rx + rw; x += 4) {
-    const inside = brightness((ry + 2) * w * 4 + x * 4);
-    const outside = brightness(Math.max(0, ry - 3) * w * 4 + x * 4);
-    if (Math.abs(inside - outside) > 25) strongEdges++;
-    samples++;
-
-    const insideB = brightness((ry + rh - 3) * w * 4 + x * 4);
-    const outsideB = brightness(Math.min(h - 1, ry + rh + 2) * w * 4 + x * 4);
-    if (Math.abs(insideB - outsideB) > 25) strongEdges++;
-    samples++;
-  }
-
-  // Left and right edges
-  for (let y = ry; y < ry + rh; y += 4) {
-    const inside = brightness(y * w * 4 + (rx + 2) * 4);
-    const outside = brightness(y * w * 4 + Math.max(0, rx - 3) * 4);
-    if (Math.abs(inside - outside) > 25) strongEdges++;
-    samples++;
-
-    const insideR = brightness(y * w * 4 + (rx + rw - 3) * 4);
-    const outsideR = brightness(y * w * 4 + Math.min(w - 1, rx + rw + 2) * 4);
-    if (Math.abs(insideR - outsideR) > 25) strongEdges++;
-    samples++;
-  }
-
-  return samples > 0 && strongEdges / samples > 0.55;
-}
-
-function checkOvalAlignment(
-  video: HTMLVideoElement,
-  canvas: OffscreenCanvas | HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-): boolean {
-  const w = 120;
-  const h = 120;
-  canvas.width = w;
-  canvas.height = h;
-  ctx.drawImage(video, 0, 0, w, h);
-  const data = ctx.getImageData(0, 0, w, h).data;
-
-  // Center region of oval (40% area)
+  // Larger center region for forgiving detection
   const cx = w / 2;
   const cy = h / 2;
-  const rx = w * 0.2;
-  const ry = h * 0.25;
+  const rx = w * 0.25;
+  const ry = h * 0.3;
 
   let skinPixels = 0;
   let totalPixels = 0;
 
-  for (let y = Math.floor(cy - ry); y < Math.floor(cy + ry); y += 2) {
-    for (let x = Math.floor(cx - rx); x < Math.floor(cx + rx); x += 2) {
+  for (let y = Math.floor(cy - ry); y < Math.floor(cy + ry); y += 3) {
+    for (let x = Math.floor(cx - rx); x < Math.floor(cx + rx); x += 3) {
       const i = (y * w + x) * 4;
       const r = data[i], g = data[i + 1], b = data[i + 2];
 
-      // Skin-tone heuristic (works across skin tones via ratio-based check)
+      // Broader skin-tone heuristic
       const isSkin =
-        r > 60 && g > 40 && b > 20 &&
+        r > 50 && g > 30 && b > 15 &&
         r > g && r > b &&
-        (r - g) > 10 &&
-        Math.abs(r - g) < 130 &&
-        r - b > 15;
+        (r - g) > 5 &&
+        r - b > 10;
 
       if (isSkin) skinPixels++;
       totalPixels++;
     }
   }
 
-  return totalPixels > 0 && skinPixels / totalPixels > 0.3;
+  // Lower threshold: 20% skin pixels
+  return totalPixels > 0 && skinPixels / totalPixels > 0.2;
 }
 
 /* ── Component ────────────────────────────────────────────────── */
@@ -132,6 +123,9 @@ export function WebcamCapture({
   const [aligned, setAligned] = useState(false);
   const alignedSinceRef = useRef<number | null>(null);
   const autoCaptureFiredRef = useRef(false);
+  // Hysteresis: count consecutive unaligned frames before dropping alignment
+  const unalignedCountRef = useRef(0);
+
   const displayUrl = previewUrl ?? (currentFile ? URL.createObjectURL(currentFile) : null);
 
   // Start webcam stream
@@ -167,6 +161,7 @@ export function WebcamCapture({
       setAligned(false);
       alignedSinceRef.current = null;
       autoCaptureFiredRef.current = false;
+      unalignedCountRef.current = 0;
     };
   }, [facingMode, displayUrl]);
 
@@ -183,26 +178,31 @@ export function WebcamCapture({
 
     const tick = () => {
       frameCount++;
-      // Analyze every 3rd frame to reduce CPU load
-      if (frameCount % 3 === 0 && videoRef.current && !autoCaptureFiredRef.current) {
+      // Analyze every 5th frame (lower CPU, smoother)
+      if (frameCount % 5 === 0 && videoRef.current && !autoCaptureFiredRef.current) {
         const isAligned =
           guideShape === "rectangle"
             ? checkRectangleAlignment(videoRef.current, analysisCanvas, analysisCtx)
             : checkOvalAlignment(videoRef.current, analysisCanvas, analysisCtx);
 
-        setAligned(isAligned);
-
         if (isAligned) {
+          unalignedCountRef.current = 0;
+          setAligned(true);
           if (!alignedSinceRef.current) {
             alignedSinceRef.current = Date.now();
           } else if (Date.now() - alignedSinceRef.current > 1500) {
-            // Aligned for 1.5s — auto-capture
             autoCaptureFiredRef.current = true;
             doCapture();
             return;
           }
         } else {
-          alignedSinceRef.current = null;
+          // Hysteresis: allow up to 8 consecutive unaligned frames (~400ms at 5-frame interval)
+          // before dropping alignment. Prevents jitter from resetting the timer.
+          unalignedCountRef.current++;
+          if (unalignedCountRef.current > 8) {
+            setAligned(false);
+            alignedSinceRef.current = null;
+          }
         }
       }
       rafId = requestAnimationFrame(tick);
@@ -252,6 +252,7 @@ export function WebcamCapture({
     setAligned(false);
     alignedSinceRef.current = null;
     autoCaptureFiredRef.current = false;
+    unalignedCountRef.current = 0;
     onClear?.();
   };
 
@@ -311,40 +312,43 @@ export function WebcamCapture({
           style={{ transform: facingMode === "user" ? "scaleX(-1)" : undefined }}
         />
 
-        {/* Guide overlay */}
+        {/* Guide overlay — smaller frames, more forgiving positioning */}
         {guideShape && ready && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             {guideShape === "rectangle" ? (
               <div
-                className={`h-[60%] w-[75%] rounded-lg border-2 border-dashed transition-all duration-500 ${
+                className={`h-[45%] w-[55%] rounded-lg border-2 border-dashed transition-all duration-700 ${
                   aligned
-                    ? "border-emerald-400 shadow-[inset_0_0_20px_rgba(16,185,129,0.1)]"
+                    ? "border-emerald-400 shadow-[inset_0_0_30px_rgba(16,185,129,0.12)]"
                     : capturing
                       ? "border-emerald-400"
-                      : "border-white/60"
+                      : "border-white/50"
                 }`}
               />
             ) : (
               <div
-                className={`h-[70%] w-[55%] rounded-full border-2 border-dashed transition-all duration-500 ${
+                className={`h-[55%] w-[45%] rounded-full border-2 border-dashed transition-all duration-700 ${
                   aligned
-                    ? "border-emerald-400 shadow-[inset_0_0_30px_rgba(16,185,129,0.1)]"
+                    ? "border-emerald-400 shadow-[inset_0_0_30px_rgba(16,185,129,0.12)]"
                     : capturing
                       ? "border-emerald-400"
-                      : "border-white/60"
+                      : "border-white/50"
                 }`}
               />
             )}
-            {/* Alignment status text */}
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
               <span
-                className={`rounded-full px-2.5 py-1 text-[10px] font-medium transition-all duration-300 ${
+                className={`rounded-full px-2.5 py-1 text-[10px] font-medium transition-all duration-500 ${
                   aligned
                     ? "bg-emerald-500/80 text-white"
                     : "bg-black/40 text-white/70"
                 }`}
               >
-                {aligned ? "Aligned — hold steady..." : guideShape === "rectangle" ? "Position ID in frame" : "Center your face"}
+                {aligned
+                  ? "Aligned — hold steady..."
+                  : guideShape === "rectangle"
+                    ? "Position ID in frame"
+                    : "Center your face"}
               </span>
             </div>
           </div>
