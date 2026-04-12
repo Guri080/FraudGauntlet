@@ -23,17 +23,22 @@ function checkRectangleAlignment(
   const rw = Math.floor(w * 0.55);
   const rh = Math.floor(h * 0.45);
 
-  const brightness = (px: number, py: number) => {
+  const pixel = (px: number, py: number) => {
     const clx = Math.max(0, Math.min(w - 1, px));
     const cly = Math.max(0, Math.min(h - 1, py));
     const i = (cly * w + clx) * 4;
-    return (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+    return { r: data[i], g: data[i + 1], b: data[i + 2] };
   };
 
+  const brightness = (px: number, py: number) => {
+    const p = pixel(px, py);
+    return (p.r * 299 + p.g * 587 + p.b * 114) / 1000;
+  };
+
+  // ── Check 1: All 4 edges must show contrast ──
   const DELTA = 22;
   const PER_EDGE_THRESHOLD = 0.35;
 
-  // Check each of the 4 edges independently
   let topHits = 0, topTotal = 0;
   let bottomHits = 0, bottomTotal = 0;
   let leftHits = 0, leftTotal = 0;
@@ -52,7 +57,6 @@ function checkRectangleAlignment(
     rightTotal++;
   }
 
-  // All 4 edges must independently show sufficient contrast
   const topOk = topTotal > 0 && topHits / topTotal > PER_EDGE_THRESHOLD;
   const bottomOk = bottomTotal > 0 && bottomHits / bottomTotal > PER_EDGE_THRESHOLD;
   const leftOk = leftTotal > 0 && leftHits / leftTotal > PER_EDGE_THRESHOLD;
@@ -60,27 +64,60 @@ function checkRectangleAlignment(
 
   if (!topOk || !bottomOk || !leftOk || !rightOk) return false;
 
-  // Interior uniformity: a card has moderately uniform brightness inside.
-  // Too low variance = blank wall, too high = busy scene, moderate = card.
-  let sum = 0;
-  let sumSq = 0;
-  let count = 0;
+  // ── Check 2: Interior brightness uniformity (stddev 8–55) ──
+  let bSum = 0, bSumSq = 0, bCount = 0;
   for (let y = ry + 3; y < ry + rh - 3; y += 4) {
     for (let x = rx + 3; x < rx + rw - 3; x += 4) {
       const b = brightness(x, y);
-      sum += b;
-      sumSq += b * b;
-      count++;
+      bSum += b;
+      bSumSq += b * b;
+      bCount++;
     }
   }
-  if (count === 0) return false;
-  const mean = sum / count;
-  const variance = sumSq / count - mean * mean;
-  const stddev = Math.sqrt(Math.max(0, variance));
+  if (bCount === 0) return false;
+  const bMean = bSum / bCount;
+  const bStddev = Math.sqrt(Math.max(0, bSumSq / bCount - bMean * bMean));
+  if (bStddev < 8 || bStddev > 55) return false;
 
-  // Card-like interior: stddev between 8 and 55
-  // < 8 = blank surface (wall, table), > 55 = cluttered scene
-  return stddev > 8 && stddev < 55;
+  // ── Check 3: Color saturation — IDs are colorful, paper/books are not ──
+  // Measure average saturation (max(r,g,b) - min(r,g,b)) inside the rect.
+  // IDs with photos, state seals, colored backgrounds have high saturation.
+  // Plain white/grey objects have near-zero saturation.
+  let satSum = 0;
+  let satCount = 0;
+  for (let y = ry + 3; y < ry + rh - 3; y += 5) {
+    for (let x = rx + 3; x < rx + rw - 3; x += 5) {
+      const p = pixel(x, y);
+      const sat = Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b);
+      satSum += sat;
+      satCount++;
+    }
+  }
+  const avgSat = satCount > 0 ? satSum / satCount : 0;
+  // Require average saturation > 12 (white paper ≈ 3–8, ID card ≈ 15–60+)
+  if (avgSat < 12) return false;
+
+  // ── Check 4: Horizontal text banding ──
+  // IDs have printed text creating brightness variation across horizontal rows.
+  // Measure row-to-row brightness variance in the interior.
+  const rowBrightness: number[] = [];
+  for (let y = ry + 5; y < ry + rh - 5; y += 3) {
+    let rowSum = 0;
+    let rowN = 0;
+    for (let x = rx + 5; x < rx + rw - 5; x += 5) {
+      rowSum += brightness(x, y);
+      rowN++;
+    }
+    if (rowN > 0) rowBrightness.push(rowSum / rowN);
+  }
+  if (rowBrightness.length < 3) return false;
+  const rowMean = rowBrightness.reduce((a, b) => a + b, 0) / rowBrightness.length;
+  const rowVariance =
+    rowBrightness.reduce((a, b) => a + (b - rowMean) ** 2, 0) / rowBrightness.length;
+  // ID text creates row variance > 10; solid surfaces < 5
+  if (rowVariance < 8) return false;
+
+  return true;
 }
 
 function checkOvalAlignment(
@@ -222,7 +259,7 @@ export function WebcamCapture({
           setAligned(true);
           if (!alignedSinceRef.current) {
             alignedSinceRef.current = Date.now();
-          } else if (Date.now() - alignedSinceRef.current > 1500) {
+          } else if (Date.now() - alignedSinceRef.current > 2500) {
             autoCaptureFiredRef.current = true;
             doCapture();
             return;
@@ -349,7 +386,7 @@ export function WebcamCapture({
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             {guideShape === "rectangle" ? (
               <div
-                className={`h-[45%] w-[55%] rounded-lg border-2 border-dashed transition-all duration-700 ${
+                className={`h-[55%] w-[70%] rounded-lg border-2 border-dashed transition-all duration-700 ${
                   aligned
                     ? "border-emerald-400 shadow-[inset_0_0_30px_rgba(16,185,129,0.12)]"
                     : capturing
