@@ -10,7 +10,7 @@ export default function IdFrontPage() {
 
   const handleCapture = (file: File) => {
     dispatch({ type: "SET_ID_FRONT", file });
-    router.push("/verify/id-back");
+    setTimeout(() => router.push("/verify/id-back"), 0);
   };
 
   return (

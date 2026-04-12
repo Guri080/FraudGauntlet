@@ -10,7 +10,7 @@ export default function IdBackPage() {
 
   const handleCapture = (file: File) => {
     dispatch({ type: "SET_ID_BACK", file });
-    router.push("/verify/selfie");
+    setTimeout(() => router.push("/verify/selfie"), 0);
   };
 
   return (

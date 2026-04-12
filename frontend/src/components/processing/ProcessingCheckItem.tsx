@@ -26,7 +26,7 @@ function ArcSpinner() {
         strokeWidth="1.5"
         strokeDasharray="20 56"
         strokeLinecap="round"
-        className="animate-spin stroke-zinc-900"
+        className="animate-spin stroke-emerald-600"
         style={{ animationDuration: "1s", transformOrigin: "center" }}
       />
     </svg>
@@ -39,7 +39,13 @@ export function ProcessingCheckItem({
   status,
 }: ProcessingCheckItemProps) {
   return (
-    <div className="relative flex h-9 items-center gap-3">
+    <div
+      className={`relative flex items-center gap-3 rounded-lg px-3 transition-all duration-300 ${
+        status === "running"
+          ? "h-12 bg-zinc-50 shadow-sm"
+          : "h-9"
+      }`}
+    >
       {/* State indicator */}
       <div className="flex h-7 w-7 shrink-0 items-center justify-center">
         {status === "pending" && (
@@ -57,16 +63,25 @@ export function ProcessingCheckItem({
 
       {/* Label */}
       <span
-        className={`text-sm transition-colors duration-200 ${
-          status === "pending" ? "text-zinc-400" : "text-zinc-900"
+        className={`text-sm transition-all duration-300 ${
+          status === "running"
+            ? "font-medium text-zinc-900"
+            : status === "done"
+              ? "text-zinc-700"
+              : "text-zinc-400"
         }`}
       >
         {label}
       </span>
 
+      {/* Running indicator dot */}
+      {status === "running" && (
+        <span className="ml-auto h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+      )}
+
       {/* Progress sweep line */}
       {status === "done" && (
-        <div className="absolute bottom-0 left-10 right-0 h-px">
+        <div className="absolute bottom-0 left-10 right-3 h-px">
           <div className="h-full animate-progress-sweep bg-emerald-200" />
         </div>
       )}

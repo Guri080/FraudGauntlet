@@ -13,7 +13,7 @@ export default function SelfiePage() {
 
   const handleCapture = (file: File) => {
     dispatch({ type: "SET_SELFIE", file });
-    router.push("/verify/secondary");
+    setTimeout(() => router.push("/verify/secondary"), 0);
   };
 
   return (
