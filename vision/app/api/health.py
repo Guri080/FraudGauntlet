@@ -32,7 +32,7 @@ async def health() -> HealthResponse:
         status="ok",
         version="0.1.0",
         barcode="ready",
-        ocr="disabled",
+        ocr="ready",
         face_match="ready",
         authenticity="disabled",
         tampering="disabled",

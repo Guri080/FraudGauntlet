@@ -4,6 +4,8 @@
 .env.*.local
 *.pem
 *.key
+vision/app/services/.env
+vision/.env
 
 # ---- Python ----
 __pycache__/
