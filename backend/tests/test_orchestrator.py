@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -17,6 +18,16 @@ import respx
 from httpx import AsyncClient
 
 from app.config import get_settings
+from app.schemas import (
+    AuthenticityScore,
+    BarcodeResult,
+    ComplianceContext,
+    ExtractedId,
+    FaceMatchResult,
+    FieldMatch,
+    TamperingResult,
+)
+from app.services.orchestrator import run_verification
 from app.services.vision_client import RealVisionClient
 
 FraudFixture = Callable[[str], tuple[bytes, bytes, bytes]]
@@ -133,6 +144,130 @@ async def test_verify_rejects_bad_content_type(
 async def test_verify_missing_required_file(async_client: AsyncClient) -> None:
     resp = await async_client.post("/api/v1/verify", files={})
     assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# BARCODE_DESYNC: expanded-field coverage. Drives run_verification directly
+# with a stub VisionClient so each test controls exactly which fields differ.
+# ---------------------------------------------------------------------------
+
+
+class _StubVisionClient:
+    """Returns canned responses for each method — used to isolate the barcode
+    desync logic from the rest of the pipeline."""
+
+    def __init__(self, *, extracted: ExtractedId, barcode: BarcodeResult) -> None:
+        self._extracted = extracted
+        self._barcode = barcode
+
+    async def face_match(self, selfie: Path, id_front: Path) -> FaceMatchResult:
+        return FaceMatchResult(passed=True, confidence=0.9, similarity=0.88, threshold=0.7)
+
+    async def extract_id(self, id_front: Path) -> ExtractedId:
+        return self._extracted
+
+    async def decode_barcode(self, id_back: Path) -> BarcodeResult:
+        return self._barcode
+
+    async def authenticity(self, id_front: Path, id_back: Path) -> AuthenticityScore:
+        return AuthenticityScore(overall_score=0.9)
+
+    async def tampering(self, id_front: Path) -> TamperingResult:
+        return TamperingResult(passed=True, confidence=0.9, ela_score=0.1, edge_seam_score=0.1)
+
+    async def cross_doc(self, extracted: ExtractedId, doc: Path) -> list[FieldMatch]:
+        return []
+
+    async def aclose(self) -> None:
+        return None
+
+
+def _stub_paths(tmp_path: Path) -> tuple[Path, Path, Path]:
+    selfie = tmp_path / "selfie.jpg"
+    id_front = tmp_path / "id_front.jpg"
+    id_back = tmp_path / "id_back.jpg"
+    for p in (selfie, id_front, id_back):
+        p.write_bytes(b"stub")
+    return selfie, id_front, id_back
+
+
+@pytest.mark.parametrize(
+    ("extracted_overrides", "barcode_overrides", "expected_mismatched"),
+    [
+        # DOB-only mismatch
+        (
+            {"dob": date(1990, 1, 1)},
+            {"dob": date(1991, 1, 1)},
+            {"dob"},
+        ),
+        # id_number-only mismatch
+        (
+            {"id_number": "D12345678"},
+            {"id_number": "D99999999"},
+            {"id_number"},
+        ),
+        # Multiple fields mismatch
+        (
+            {"first_name": "JANE", "dob": date(1990, 1, 1), "expiration": date(2029, 1, 1)},
+            {"first_name": "JOHN", "dob": date(1991, 1, 1), "expiration": date(2027, 1, 1)},
+            {"first_name", "dob", "expiration"},
+        ),
+    ],
+)
+async def test_barcode_desync_detects_each_field(
+    tmp_path: Path,
+    extracted_overrides: dict[str, object],
+    barcode_overrides: dict[str, object],
+    expected_mismatched: set[str],
+) -> None:
+    base: dict[str, object] = {
+        "first_name": "JANE",
+        "last_name": "DOE",
+        "dob": date(1990, 1, 1),
+        "id_number": "D12345678",
+        "expiration": date(2029, 1, 1),
+        "issuing_state": "TX",
+    }
+    extracted = ExtractedId(**{**base, **extracted_overrides})  # type: ignore[arg-type]
+    barcode_base: dict[str, object] = {**base, "decoded": True}
+    barcode = BarcodeResult(**{**barcode_base, **barcode_overrides})  # type: ignore[arg-type]
+
+    vision = _StubVisionClient(extracted=extracted, barcode=barcode)
+    selfie, id_front, id_back = _stub_paths(tmp_path)
+
+    result = await run_verification(
+        selfie=selfie,
+        id_front=id_front,
+        id_back=id_back,
+        secondary_doc=None,
+        context=ComplianceContext(),
+        vision=vision,
+    )
+
+    desync_flags = [f for f in result.checks.id_verification.flags if f.code == "BARCODE_DESYNC"]
+    assert len(desync_flags) == 1, "expected exactly one BARCODE_DESYNC"
+    desc = desync_flags[0].rule.description
+    for field in expected_mismatched:
+        assert field in desc, f"expected '{field}' in description, got: {desc!r}"
+
+
+async def test_barcode_desync_skips_missing_fields(tmp_path: Path) -> None:
+    """Missing on either side (OCR miss or barcode-not-encoded) is NOT a mismatch."""
+    extracted = ExtractedId(last_name="DOE", id_number=None)  # OCR missed id_number
+    barcode = BarcodeResult(decoded=True, last_name="DOE", id_number="D12345678")
+    vision = _StubVisionClient(extracted=extracted, barcode=barcode)
+    selfie, id_front, id_back = _stub_paths(tmp_path)
+
+    result = await run_verification(
+        selfie=selfie,
+        id_front=id_front,
+        id_back=id_back,
+        secondary_doc=None,
+        context=ComplianceContext(),
+        vision=vision,
+    )
+    desync_flags = [f for f in result.checks.id_verification.flags if f.code == "BARCODE_DESYNC"]
+    assert desync_flags == [], "no mismatch should fire when OCR missed a field"
 
 
 # ---------------------------------------------------------------------------

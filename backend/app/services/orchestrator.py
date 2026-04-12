@@ -45,6 +45,18 @@ def _decorate_flags(flags: list[Any]) -> list[Flag]:
     return [_decorate(f) for f in flags]
 
 
+def _ne_str(a: str | None, b: str | None) -> bool:
+    """True iff both values are present AND differ case-insensitively."""
+    if not a or not b:
+        return False
+    return a.upper() != b.upper()
+
+
+def _ne(a: object, b: object) -> bool:
+    """True iff both values are present (non-None) AND differ."""
+    return a is not None and b is not None and a != b
+
+
 def _combine_id_confidence(
     authenticity: AuthenticityScore,
     barcode: BarcodeResult,
@@ -104,15 +116,24 @@ async def run_verification(
     authenticity = _rewrap_authenticity(auth_raw)
     tamper = _rewrap_tamper(tamper_raw)
 
-    # 3. Backend-derived: barcode desync.
+    # 3. Backend-derived: barcode desync across every AAMVA-encoded field.
     id_flags: list[Flag] = [*authenticity.flags, *barcode.flags]
-    if (
-        barcode.decoded
-        and extracted.last_name
-        and barcode.last_name
-        and barcode.last_name.upper() != extracted.last_name.upper()
-    ):
-        id_flags.append(attach_rule("BARCODE_DESYNC"))
+    if barcode.decoded:
+        mismatches: list[str] = []
+        if _ne_str(extracted.first_name, barcode.first_name):
+            mismatches.append("first_name")
+        if _ne_str(extracted.last_name, barcode.last_name):
+            mismatches.append("last_name")
+        if _ne(extracted.dob, barcode.dob):
+            mismatches.append("dob")
+        if _ne_str(extracted.id_number, barcode.id_number):
+            mismatches.append("id_number")
+        if _ne(extracted.expiration, barcode.expiration):
+            mismatches.append("expiration")
+        if _ne_str(extracted.issuing_state, barcode.issuing_state):
+            mismatches.append("issuing_state")
+        if mismatches:
+            id_flags.append(attach_rule("BARCODE_DESYNC", fields=", ".join(mismatches)))
 
     id_verification = IdVerificationResult(
         passed=not any(f.severity == "HARD_FAIL" for f in id_flags),

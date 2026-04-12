@@ -39,6 +39,17 @@ class Settings(BaseSettings):
 
     scoring_weights_path: str = "./app/scoring_weights.json"
 
+    # Verification storage (SQLite).
+    # `database_url` accepts a plain file path (e.g. `./dev.db`) or
+    # SQLAlchemy-style URL like `sqlite+aiosqlite:///./dev.db`; the scheme
+    # is stripped before passing to aiosqlite.
+    database_url: str = "sqlite+aiosqlite:///./dev.db"
+    store_verifications: bool = True
+    store_media: bool = True
+    redact_stored_pii: bool = True
+    verification_retention_hours: int = 24
+    verification_sweep_interval_seconds: int = 300
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_cors_origins(cls, v: object) -> object:

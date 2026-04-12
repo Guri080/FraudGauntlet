@@ -3,16 +3,23 @@
 from __future__ import annotations
 
 import io
-from collections.abc import AsyncIterator, Callable
+import os
 
-import pytest
-import pytest_asyncio
-from asgi_lifespan import LifespanManager
-from httpx import ASGITransport, AsyncClient
-from PIL import Image
+# Force an in-memory DB for tests BEFORE importing the app. Each test's
+# `async_client` enters a fresh LifespanManager, which opens a new :memory:
+# connection — giving us free test isolation.
+os.environ.setdefault("DATABASE_URL", ":memory:")
 
-from app.config import get_settings
-from app.main import app
+from collections.abc import AsyncIterator, Callable  # noqa: E402
+
+import pytest  # noqa: E402
+import pytest_asyncio  # noqa: E402
+from asgi_lifespan import LifespanManager  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from app.config import get_settings  # noqa: E402
+from app.main import app  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

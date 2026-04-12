@@ -102,3 +102,45 @@ Max upload: 8 MB per file (env `MAX_UPLOAD_MB`).
 **Response** — `200 OK` — [`CrossDocResult`](./03-schemas.md#crossdocresult).
 
 **Status** · ⏳ Step 5.
+
+---
+
+## Verification replay / audit (v0.6.0)
+
+These endpoints serve data from the SQLite store populated by `POST /verify`. The store honors a configurable retention TTL (`VERIFICATION_RETENTION_HOURS`, default 24h) via a background sweeper. All four endpoints return `503` if `STORE_VERIFICATIONS=false`.
+
+### `GET /verifications`
+
+**Purpose.** List recent verifications — useful for a "recent cases" sidebar or demo replay picker.
+
+**Query params.** `limit` (int, 1–100, default 20).
+
+**Response** — `200 OK`:
+```json
+{
+  "items": [
+    { "request_id": "uuid", "created_at": "2026-04-12T11:42:00Z",
+      "verdict": "FAIL", "trust_score": 0.77 },
+    …
+  ],
+  "count": 3
+}
+```
+
+### `GET /verifications/{request_id}`
+
+**Purpose.** Full [`VerificationResult`](./03-schemas.md#verificationresult) replay for a past request.
+
+**Important:** If `REDACT_STORED_PII=true` (default), `id_number` in the stored result is masked (`***1234`). The live `/verify` response is never redacted.
+
+**Status**: `200 OK` on hit, `404` on miss/expired, `503` if store disabled.
+
+### `GET /verifications/{request_id}/media/{field}`
+
+**Purpose.** Retrieve the original uploaded file bytes. `field` is one of `selfie`, `id_front`, `id_back`, `secondary_doc`. Served with the original content-type.
+
+**Status**: `200 OK` (streams bytes), `400` bad field, `404` not stored (e.g. `STORE_MEDIA=false` or secondary_doc wasn't uploaded) or expired.
+
+### `DELETE /verifications/{request_id}`
+
+**Purpose.** Erase a stored verification (+ its media). Returns `204 No Content`. `404` if already absent.

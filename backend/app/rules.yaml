@@ -61,7 +61,7 @@ BARCODE_DESYNC:
   severity: HARD_FAIL
   authority: AAMVA DL/ID Card Design Standard
   section: "Annex D (PDF417)"
-  description: "OCR-extracted fields disagree with the AAMVA PDF417 barcode payload."
+  description: "OCR-extracted fields disagree with the AAMVA PDF417 barcode payload ({fields})."
   secondary_refs:
     - "NIST SP 800-63A §5.2.2"
 
