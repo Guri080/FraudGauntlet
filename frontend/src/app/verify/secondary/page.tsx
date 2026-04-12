@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCapture } from "@/components/capture/CaptureProvider";
+import { useWizardFooter } from "@/components/capture/CaptureWizard";
 import { Dropzone } from "@/components/capture/Dropzone";
 
 export default function SecondaryPage() {
@@ -12,41 +13,32 @@ export default function SecondaryPage() {
     dispatch({ type: "SET_SECONDARY", file });
   };
 
+  useWizardFooter({
+    label: state.secondaryDoc ? "Continue" : "Skip",
+    onClick: () => router.push("/verify/review"),
+    secondaryLabel: state.secondaryDoc ? "Skip instead" : undefined,
+    secondaryOnClick: () => router.push("/verify/review"),
+  });
+
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-zinc-900">
-        Add a secondary document{" "}
-        <span className="text-zinc-400">(optional)</span>
-      </h1>
-      <p className="mt-2 text-sm text-zinc-500">
+      <h2 className="text-lg font-semibold text-zinc-900">
+        Add a secondary document
+      </h2>
+      <p className="mt-1 text-sm text-zinc-500">
         Have a deed, loan application, or other document? Add it to unlock
         cross-document fraud detection with page-level discrepancy analysis.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-5">
         <Dropzone
           accept="image/*,application/pdf"
           onFileSelected={handleFile}
-          label="Drag and drop a document (image or PDF)"
+          label="Drop a document here, or click to browse"
+          hint="PDF, JPG, or PNG up to 10 MB"
           currentFile={state.secondaryDoc}
+          compact
         />
-      </div>
-
-      <div className="mt-8 flex items-center justify-between">
-        <button
-          onClick={() => router.push("/verify/review")}
-          className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-700"
-        >
-          Skip this step
-        </button>
-        {state.secondaryDoc && (
-          <button
-            onClick={() => router.push("/verify/review")}
-            className="rounded-lg bg-emerald-600 px-6 py-3 font-medium text-white transition hover:bg-emerald-700"
-          >
-            Continue
-          </button>
-        )}
       </div>
     </div>
   );

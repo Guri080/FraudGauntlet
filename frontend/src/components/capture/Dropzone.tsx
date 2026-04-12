@@ -7,7 +7,9 @@ interface DropzoneProps {
   accept: string;
   onFileSelected: (file: File) => void;
   label?: string;
+  hint?: string;
   currentFile?: File | null;
+  compact?: boolean;
 }
 
 function isImageFile(file: File): boolean {
@@ -19,7 +21,9 @@ export function Dropzone({
   accept,
   onFileSelected,
   label = "Drag and drop a file, or click to browse",
+  hint,
   currentFile,
+  compact = false,
 }: DropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -94,14 +98,19 @@ export function Dropzone({
         const file = e.dataTransfer.files[0];
         if (file) handleFile(file);
       }}
-      className={`flex aspect-[1.6/1] cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed transition ${
+      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed transition ${
+        compact ? "py-8" : "aspect-[1.6/1]"
+      } ${
         dragging
           ? "border-zinc-900 bg-zinc-50"
           : "border-zinc-200 bg-zinc-50/50 hover:border-zinc-300 hover:bg-zinc-50"
       }`}
     >
-      <Upload className="h-6 w-6 text-zinc-400" />
+      <Upload className="h-5 w-5 text-zinc-400" />
       <p className="max-w-[240px] text-center text-sm text-zinc-500">{label}</p>
+      {hint && (
+        <p className="text-[11px] text-zinc-400">{hint}</p>
+      )}
       <input
         ref={inputRef}
         type="file"

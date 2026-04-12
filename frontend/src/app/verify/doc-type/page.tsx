@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { IdCard, BookOpenCheck, FileText } from "lucide-react";
 import { useCapture } from "@/components/capture/CaptureProvider";
+import { useWizardFooter } from "@/components/capture/CaptureWizard";
 
 const options = [
   {
@@ -33,23 +34,28 @@ export default function DocTypePage() {
   const { state, dispatch } = useCapture();
   const router = useRouter();
 
-  // Default-select driver's license on mount
   useEffect(() => {
     if (!state.docType) {
       dispatch({ type: "SET_DOC_TYPE", docType: "driver_license" });
     }
   }, [state.docType, dispatch]);
 
+  useWizardFooter({
+    label: "Continue",
+    onClick: () => router.push("/verify/id-front"),
+    disabled: !state.docType,
+  });
+
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-zinc-900">
+      <h2 className="text-lg font-semibold text-zinc-900">
         What document will you use?
-      </h1>
-      <p className="mt-2 text-sm text-zinc-500">
+      </h2>
+      <p className="mt-1 text-sm text-zinc-500">
         We currently support US driver&apos;s licenses.
       </p>
 
-      <div className="mt-8 space-y-3">
+      <div className="mt-6 space-y-2.5">
         {options.map((opt) => {
           const selected = state.docType === opt.id;
           return (
@@ -61,7 +67,7 @@ export default function DocTypePage() {
                   dispatch({ type: "SET_DOC_TYPE", docType: opt.id });
                 }
               }}
-              className={`flex w-full items-center gap-4 rounded-xl border p-5 text-left transition ${
+              className={`flex w-full items-center gap-4 rounded-xl border p-4 text-left transition ${
                 selected
                   ? "border-emerald-500 bg-emerald-50/30"
                   : opt.enabled
@@ -69,31 +75,25 @@ export default function DocTypePage() {
                     : "cursor-not-allowed border-zinc-100 opacity-50"
               }`}
             >
-              <opt.icon className={`h-6 w-6 ${selected ? "text-emerald-600" : "text-zinc-400"}`} />
+              <opt.icon
+                className={`h-5 w-5 ${selected ? "text-emerald-600" : "text-zinc-400"}`}
+              />
               <div className="flex-1">
-                <p className={`font-medium ${selected ? "text-zinc-900" : "text-zinc-700"}`}>
+                <p
+                  className={`text-sm font-medium ${selected ? "text-zinc-900" : "text-zinc-700"}`}
+                >
                   {opt.title}
                 </p>
-                <p className="text-sm text-zinc-500">{opt.subtitle}</p>
+                <p className="text-xs text-zinc-500">{opt.subtitle}</p>
               </div>
               {!opt.enabled && (
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
-                  Coming soon
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                  Soon
                 </span>
               )}
             </button>
           );
         })}
-      </div>
-
-      <div className="mt-10 flex justify-end">
-        <button
-          disabled={!state.docType}
-          onClick={() => router.push("/verify/id-front")}
-          className="rounded-lg bg-emerald-600 px-6 py-3 font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
-        >
-          Continue
-        </button>
       </div>
     </div>
   );
