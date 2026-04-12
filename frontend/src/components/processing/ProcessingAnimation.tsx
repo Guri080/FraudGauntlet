@@ -35,12 +35,11 @@ export function ProcessingAnimation({ onComplete }: ProcessingAnimationProps) {
     ("pending" | "running" | "done")[]
   >(checks.map(() => "pending"));
 
-  const initialized = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
+    // Reset on each mount (handles StrictMode double-mount cleanly)
+    timers.current = [];
 
     let t = 0;
     const schedule = (fn: () => void, delay: number) => {

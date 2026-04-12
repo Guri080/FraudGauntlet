@@ -34,7 +34,7 @@ export function ResultDashboard({ verification }: ResultDashboardProps) {
       <FlagList checks={verification.checks} />
 
       {/* Actions */}
-      <div className="mt-10 flex items-center justify-between print:hidden">
+      <div className="no-print mt-10 flex items-center justify-between">
         <Link
           href="/"
           className="text-sm font-medium text-zinc-600 transition hover:text-zinc-900"
