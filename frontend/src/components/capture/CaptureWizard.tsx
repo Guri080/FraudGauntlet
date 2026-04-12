@@ -53,16 +53,16 @@ export function CaptureWizard({ children }: CaptureWizardProps) {
       </div>
 
       {/* Footer nav */}
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between border-t border-zinc-100 px-6 py-4">
-        <button
-          onClick={() => router.back()}
-          disabled={isFirstStep}
-          className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:invisible"
-        >
-          ← Back
-        </button>
-        <div id="wizard-next-slot" />
-      </div>
+      {!isFirstStep && (
+        <div className="mx-auto w-full max-w-2xl border-t border-zinc-100 px-6 py-4">
+          <button
+            onClick={() => router.back()}
+            className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
+          >
+            ← Back
+          </button>
+        </div>
+      )}
     </div>
   );
 }
