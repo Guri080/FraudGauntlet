@@ -1,3 +1,6 @@
+# 🥇
+This project won first place at VillageHacks, a 24-hour hackathon hosted by Startup Village and Silicon Oasis at ASU on April 11-12, 2026.
+
 # Fraud Gauntlet
 
 A system for validating government-issued IDs, extracting their fields into structured data, and flagging fraud or compliance issues in a form that plugs into existing notary and loan-origination workflows.
